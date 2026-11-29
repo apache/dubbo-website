@@ -60,3 +60,46 @@ Defines instance filtering conditions based on specific parameters in the Dubbo 
 | --- | --- | --- | --- |
 | key | string | The name of the key in the Dubbo URL address. | Yes |
 | value | StringMatch (oneof) | The matching condition for the value in the Dubbo URL address. | Yes |
+
+## Static Tag Backup Fallback (Backup Tag)
+
+The sections above describe `dynamic rule tagging`. Dubbo also supports `static rule tagging` by setting the `dubbo.tag` parameter on a provider instance URL. When a request's `dubbo.tag` matches no provider's primary tag, the default behavior is to fall back to all providers without a primary tag. In canary/test scenarios this is often not flexible enough — you may want a provider to also serve fallback traffic for other tags when its own primary tag has no traffic. Dubbo provides the `dubbo.backup.tag` capability for this purpose.
+
+### dubbo.backup.tag
+
+`dubbo.backup.tag` is a provider-side URL parameter declaring which tags this instance can serve as a backup for; multiple values are comma-separated. The static tag routing order is:
+
+1. Match the provider's `dubbo.tag` exactly against the request `dubbo.tag`;
+2. If no match, check whether the provider's `dubbo.backup.tag` **contains** the request tag;
+3. If still no match and `dubbo.force.tag` is not enabled, fall back to providers without a primary tag.
+
+For example, a provider whose primary tag is `tag1` and that also declares it can back up `tag2` and `tag3`:
+
+```properties
+# provider side
+dubbo.tag = tag1
+dubbo.backup.tag = tag2,tag3
+```
+
+When a request with `dubbo.tag=tag2` finds no instance whose primary tag is `tag2` in the application, this instance serves that traffic as a backup.
+
+### dubbo.recent.backup.tag
+
+`dubbo.recent.backup.tag` (default `false`) enables "nearest fallback" mode: when both the primary tag and the exact backup-tag containment miss, it picks the **nearest** backup tag upward in dictionary order (the smallest backup tag not less than the request tag) and routes to the instance set under that backup tag. This suits swimlane isolation scenarios with hierarchically ranked tags — traffic for a given level, when no same-level instance exists, automatically floats up to the nearest higher-level swimlane.
+
+For example, given the following backup tag declarations in an application:
+
+| Instance | dubbo.backup.tag |
+| --- | --- |
+| A | tag1 |
+| B | tag5 |
+
+A request with `dubbo.tag=tag3` misses both the primary tag and exact containment; with `dubbo.recent.backup.tag=true` enabled, the smallest backup tag not less than `tag3` is `tag5`, so traffic routes to instance B.
+
+> When no qualifying backup tag exists (all backup tags are less than the request tag), routing still falls back to providers without a primary tag by default.
+
+### Priority and Constraints
+
+- `dubbo.force.tag=true` (force tag) has the highest priority: when enabled and the request tag misses the primary tag, **the backup-tag exact-containment fallback still applies** (it is still "routing by tag"), but the `dubbo.recent.backup.tag` nearest fallback and the no-tag fallback are skipped. If both the primary tag and the backup tag miss, no provider is returned.
+- `dubbo.backup.tag` and `dubbo.recent.backup.tag` take effect only under **static tag routing**. When an enabled dynamic tag rule (`TagRouterRule`) is configured for the application, routing takes the dynamic branch and backup-tag is not evaluated.
+- `dubbo.backup.tag` is a provider-side attribute; a same-named parameter configured on the consumer reference does not override the provider-declared value.
