@@ -111,10 +111,17 @@ try {
 }
 ```
 
-Run the complete example client or send ProtoJSON to the same service.
+Run the complete Triple client example.
 
 ```sh
 pnpm --filter dubbo-node-example client
+```
+
+### HTTP/1.1 JSON {#http-json}
+
+Send a ProtoJSON request to the same service.
+
+```sh
 curl --fail --http1.1 \
   -H 'content-type: application/json' \
   -H 'tri-service-group: dubbo' \
@@ -137,4 +144,4 @@ Set `VITE_DUBBO_PROTOCOL=grpc-web` when starting Vite to call the same service w
 
 The observability example configures a Prometheus reader on each side and serves provider and consumer metrics at `9464/metrics` and `9465/metrics`, respectively. [Observability example](https://github.com/apache/dubbo-js/tree/dubbo3/example/dubbo-observable-example)
 
-Next, connect to [Nacos or ZooKeeper](../service-discovery/) or [call a Dubbo Java 3.3 provider](../java-interop/).
+Next, [discover addresses and configure load balancing](../service-discovery/), [connect to Dubbo Java 3.3](../java-interop/), or [configure Service and Reference policies](../rpc-policy/).

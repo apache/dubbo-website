@@ -112,10 +112,17 @@ try {
 }
 ```
 
-可运行完整客户端，也可以向同一服务发送 ProtoJSON。
+运行完整的 Triple 客户端示例。
 
 ```sh
 pnpm --filter dubbo-node-example client
+```
+
+### HTTP/1.1 JSON {#http-json}
+
+向同一服务发送 ProtoJSON 请求。
+
+```sh
 curl --fail --http1.1 \
   -H 'content-type: application/json' \
   -H 'tri-service-group: dubbo' \
@@ -138,4 +145,4 @@ pnpm --filter dubbo-web-example dev --host 127.0.0.1
 
 可观测性示例在提供者和消费者两端配置了独立的 Prometheus reader，分别从 `9464/metrics` 和 `9465/metrics` 读取指标。 [可观测性示例](https://github.com/apache/dubbo-js/tree/dubbo3/example/dubbo-observable-example)
 
-后续可接入 [Nacos 或 ZooKeeper](../service-discovery/)，或 [调用 Dubbo Java 3.3 服务](../java-interop/)。
+接下来可[通过注册中心发现地址与配置负载均衡](../service-discovery/)、[对接 Dubbo Java 3.3](../java-interop/)，或[配置 Service 和 Reference 行为](../rpc-policy/)。
