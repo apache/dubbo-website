@@ -1,267 +1,80 @@
 ---
-aliases:
-    - /en/docs3-v2/rust-sdk/quick-start/
-    - /en/docs3-v2/rust-sdk/quick-start/
-description: Develop microservices running on browser pages using dubbo-js.
-linkTitle: Access Dubbo Services via Web Browser
-title: Access Dubbo Services via Web Browser
+description: Run the Dubbo Web SDK example and call a Protobuf service from a browser
+linkTitle: Quick Start
+title: Call Dubbo Services from a Browser
 type: docs
 weight: 1
 ---
 
-Based on the Triple protocol defined by Dubbo3, you can easily write browser and gRPC compatible RPC services that run on both HTTP/1 and HTTP/2. The [Dubbo TypeScript SDK](https://github.com/apache/dubbo-js/) supports defining services using IDL or language-specific methods, and provides a lightweight API set to publish or invoke these services.
+The Web SDK creates a typed TypeScript client from a Protobuf service descriptor. This example sends `ExampleService.Say` from a browser to a Node.js provider. You can switch between Triple HTTP JSON and gRPC-Web on the page. [Web example source](https://github.com/apache/dubbo-js/tree/dubbo3/example/dubbo-web-example)
 
-Dubbo-js released its first alpha version supporting the Dubbo3 protocol in September, which can fundamentally change the architecture and communication patterns of microservices' front and back end, allowing you to directly access backend Dubbo RPC services from a browser page or web server.
+## Run the example
 
-[//]: # (![dubbo-web.png]&#40;/imgs/v3/web/web-1.png&#41;)
+Use Node.js 22 and pnpm 8.15.9. From the root of the `dubbo3` branch of `dubbo-js`, install and build the workspace. The example includes generated TypeScript files.
 
-# Browser Web Application Example
-
-This example demonstrates how to use dubbo-js to develop a web application running in a browser, where the web page will call backend services developed in dubbo node.js to generate page content. This example shows both IDL and non-IDL coding modes.
-
-[//]: # (![dubbo-web.png]&#40;/imgs/v3/web/web-2.png&#41;)
-
-## IDL Mode
-
-### Prerequisites
-
-First, we will use Vite to generate our frontend project template, which has all the features we need later.
-
-```shell
-npm create vite@latest -- dubbo-web-example --template react-ts
-cd dubbo-web-example
-npm install
+```sh
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm build
+pnpm --filter dubbo-node-example build
+pnpm --filter dubbo-web-example build
 ```
 
-Because we are using Protocol Buffer, we need to install related code generation tools: `@bufbuild/protoc-gen-es`, `@bufbuild/protobuf`, `@apachedubbo/protoc-gen-apache-dubbo-es`, `@apachedubbo/dubbo`.
+Start the provider and frontend in separate terminals.
 
-```shell
-npm install @bufbuild/protoc-gen-es @bufbuild/protobuf @apachedubbo/protoc-gen-apache-dubbo-es @apachedubbo/dubbo
+```sh
+pnpm --filter dubbo-node-example server
 ```
 
-### Defining Service with Proto
-
-Now, use Protocol Buffer (IDL) to define a Dubbo service.
-
-Create the util/proto directory under src and generate the file
-
-```shell
-mkdir -p src/util/proto && touch src/util/proto/example.proto
+```sh
+pnpm --filter dubbo-web-example dev --host 127.0.0.1
 ```
 
-Write the content
+Open the URL printed by Vite, enter `Ada`, and select **Send**. The page shows `You said: Ada`. Change **Protocol** to **gRPC-Web** and send again to call the same method. To make gRPC-Web the initial selection, start Vite with `VITE_DUBBO_PROTOCOL=grpc-web`.
 
-```protobuf
-syntax = "proto3";
+The browser sends requests to its own origin under `/rpc`. Vite removes the prefix and forwards them to the provider's HTTP listener at `http://127.0.0.1:8080`. Set `DUBBO_HTTP_ORIGIN` when starting Vite if the provider uses a different HTTP address. Port `50051` in the provider example is for native HTTP/2 Triple clients. [Node.js provider documentation](../../nodejs-sdk/quick-start/)
 
-package apache.dubbo.demo.example.v1;
+### Try cancellation and deadlines
 
-message SayRequest {
-  string sentence = 1;
-}
+Each call has a 1.5-second deadline and each serialized request or response message is limited to 64 KiB. To observe a slow call, restart the provider with a simulated delay.
 
-message SayResponse {
-  string sentence = 1;
-}
-
-service ExampleService {
-  rpc Say(SayRequest) returns (SayResponse) {}
-}
+```sh
+DUBBO_REPLY_DELAY_MS=3000 pnpm --filter dubbo-node-example server
 ```
 
-This file declares a service called `ExampleService`, defining the `Say` method with its request parameter `SayRequest` and return value `SayResponse`.
+Send a message and click **Cancel** while it is pending. The client aborts the call through an `AbortSignal`. Send again and let the deadline expire to see the timeout. The provider passes its handler signal to the simulated work so it can stop when the request ends.
 
-### Generate Code
+## Create a typed client
 
-Create the gen directory as the target directory for generated files
+The [example Proto](https://github.com/apache/dubbo-js/blob/dubbo3/example/dubbo-web-example/src/util/proto/example.proto) defines the service name and shapes. Keep the provider's copy of the Proto in sync. After editing it, regenerate both sets of bindings from the repository root. This step requires `protoc`.
 
-```shell
-mkdir -p src/util/gen
+```sh
+pnpm --filter @apachedubbo/protoc-gen-apache-dubbo-es build
+pnpm --filter dubbo-web-example generate
+pnpm --filter dubbo-node-example generate
 ```
 
-Run the following command to generate code files in the gen directory using `protoc-gen-es`, `protoc-gen-apache-dubbo-es`, and other plugins
+Use the generated service descriptor to call the backend. The following code runs in the browser from the example's `src` directory.
 
-```shell
-PATH=$PATH:$(pwd)/node_modules/.bin \
-  protoc -I src/util/proto \
-  --es_out src/util/gen \
-  --es_opt target=ts \
-  --apache-dubbo-es_out src/util/gen \
-  --apache-dubbo-es_opt target=ts \
-  example.proto
-```
-
-After running the command, you should see the following generated files in the target directory:
-
-```
-├── src
-│   ├── util
-│   │   ├── gen
-│   │   │   ├── example_dubbo.ts
-│   │   │   └── example_pb.ts
-│   │   └── proto
-│   │       └── example.proto
-```
-
-### Create App
-
-First, download `@apachedubbo/dubbo-web`
-
-```shell
-npm install @apachedubbo/dubbo-web
-```
-
-Now we can import the service from the package and set a client. Add the following content in App.tsx:
-
-```typescript
-import { useState } from "react";
-import "./App.css";
-
+```ts
 import { createPromiseClient } from "@apachedubbo/dubbo";
 import { createDubboTransport } from "@apachedubbo/dubbo-web";
+import { ExampleService } from "./util/gen/example_dubbo.js";
 
-// Import service definition that you want to connect to.
-import { ExampleService } from "./util/gen/example_dubbo";
-
-// The transport defines what type of endpoint we're hitting.
-// In our example we'll be communicating with a Dubbo endpoint.
 const transport = createDubboTransport({
-  baseUrl: "http://localhost:8080",
+  baseUrl: new URL("/rpc", window.location.origin).href,
+  readMaxBytes: 64 * 1024,
+  writeMaxBytes: 64 * 1024,
 });
-
-// Here we make the client itself, combining the service
-// definition with the transport.
-const client = createPromiseClient(ExampleService, transport, { serviceGroup: 'dubbo', serviceVersion: '1.0.0' });
-
-function App() {
-  const [inputValue, setInputValue] = useState("");
-  const [messages, setMessages] = useState<
-    {
-      fromMe: boolean;
-      message: string;
-    }[]
-  >([]);
-  return (
-    <>
-      <ol>
-        {messages.map((msg, index) => (
-          <li key={index}>{`${msg.fromMe ? "ME:" : "Dubbo Server:"} ${msg.message}`}</li>
-        ))}
-      </ol>
-      <form
-        onSubmit={async (e) => {
-          e.preventDefault();
-          // Clear inputValue since the user has submitted.
-          setInputValue("");
-          // Store the inputValue in the chain of messages and
-          // mark this message as coming from "me"
-          setMessages((prev) => [
-            ...prev,
-            {
-              fromMe: true,
-              message: inputValue,
-            },
-          ]);
-          const response = await client.say({
-            sentence: inputValue,
-          });
-          setMessages((prev) => [
-            ...prev,
-            {
-              fromMe: false,
-              message: response.sentence,
-            },
-          ]);
-        }}
-      >
-        <input value={inputValue} onChange={(e) => setInputValue(e.target.value)} />
-        <button type="submit">Send</button>
-      </form>
-    </>
-  );
-}
-
-export default App;
-```
-
-Run the following command to get the sample page:
-
-```shell
-npm run dev
-```
-
-### Start Server
-
-Next, we need to start the Server, which can be developed in any language that Dubbo supports, such as Java, Go, or Node.js. Here, we take the Node.js server embedded with Dubbo service; see [Developing Dubbo Backend Service with Node.js](https://github.com/apache/dubbo-js/tree/dubbo3/example/dubbo-node-example) for specific steps.
-
-Please note that we need to additionally modify the Node.js example: introduce `@fastify/cors` to solve the front-end request cross-origin issues
-
-```shell
-npm install @fastify/cors
-```
-
-We need to modify the server.ts file
-
-```typescript
-...
-import cors from "@fastify/cors";
-
-...
-async function main() {
-  const server = fastify();
-  ...
-  await server.register(cors, {
-    origin: true,
-  });
-  ...
-  await server.listen({ host: "localhost", port: 8080 });
-  ...
-}
-
-void main();
-```
-
-Finally, run the code to start the service
-
-```shell
-npx tsx server.ts
-```
-
-## Non-IDL Mode
-
-In upcoming versions, we will continue to provide support for communication without IDL mode, making it easier to access backend services without IDL. Here, we will quickly look at how to use the non-IDL mode.
-
-You also need to install `@apachedubbo/dubbo` and `@apachedubbo/dubbo-web` first.
-
-```shell
-npm install @apachedubbo/dubbo @apachedubbo/dubbo-web
-```
-
-Now, you can start a client and initiate a call. The code in App.tsx is basically the same as in IDL mode, with the difference in the following content:
-
-```typescript
-// ...
-// set backend server to connect
-const transport = createDubboTransport({
-  baseUrl: "http://localhost:8080",
+const client = createPromiseClient(ExampleService, transport, {
+  serviceGroup: "dubbo",
+  serviceVersion: "1.0.0",
 });
-// init client
-const client = createPromiseClient(transport);
-
-function App() {
-  // ...
-  // call remote Dubbo service
-  const response = await client.call(
-    "apache.dubbo.demo.example.v1.ExampleService",
-    "say",
-    {
-      sentence: inputValue,
-    });
-}
+const controller = new AbortController();
+const reply = await client.say(
+  { sentence: "Ada" },
+  { timeoutMs: 1500, signal: controller.signal },
+);
+console.log(reply.sentence);
 ```
 
-Run the following command to get the sample page:
-
-```shell
-npm run dev
-```
+Call `controller.abort()` from the UI cancellation action and catch errors with `DubboError.from(error)` to inspect their status code. Use [Browser Transport and Deployment](../deployment/) for gRPC-Web request headers, streaming, reverse proxies, and CORS.
