@@ -1,41 +1,31 @@
 ---
 aliases:
     - /en/overview/quickstart/nodejs/
-    - /en/overview/quickstart/nodejs/
-description: Develop backend microservices using Node.js
+description: Publish and call Dubbo Triple services with Node.js
 linkTitle: Quick Start
 title: Quick Start
 type: docs
 weight: 1
 ---
 
-Based on the Triple protocol defined by Dubbo, you can easily write browser and gRPC compatible RPC services that run simultaneously on HTTP/1 and HTTP/2. The Dubbo Node.js SDK supports defining services using IDL or language-specific methods and provides a lightweight API for publishing or invoking these services.
+This guide publishes one Protobuf service and calls it with Node.js over HTTP/2 Triple and HTTP/1.1 ProtoJSON. Build the example from the `dubbo3` source branch so the provider and consumer use the SDK in the same workspace. [Node.js example source](https://github.com/apache/dubbo-js/tree/dubbo3/example/dubbo-node-example)
 
-This example demonstrates the RPC communication model based on the Triple protocol, using Protocol Buffers to define RPC services, and illustrating processes such as code generation, service publishing, and service access.
+## Prerequisites {#precondition}
 
-## <span id="precondition">Preconditions</span>
+Install Node.js 22 and pnpm 8.15.9. Run these commands from the root of the `dubbo-js` repository.
 
-Due to the use of Protocol Buffers, we first need to install the relevant code generation tools, including `@bufbuild/protoc-gen-es`, `@bufbuild/protobuf`, `@apachedubbo/protoc-gen-apache-dubbo-es`, `@apachedubbo/dubbo`.
-
-```Shell
-npm install @bufbuild/protoc-gen-es @bufbuild/protobuf @apachedubbo/protoc-gen-apache-dubbo-es @apachedubbo/dubbo
+```sh
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm build
+pnpm --filter dubbo-node-example build
 ```
 
-## <span id="defineService">Define Service</span>
+## Define and generate the service {#defineService}
 
-Now, use Protocol Buffers (IDL) to define a Dubbo service.
+The file `example/dubbo-node-example/proto/example.proto` defines the unary `Say` method on `ExampleService`.
 
-Create a directory and generate a file.
-
-```Shell
-mkdir -p proto && touch proto/example.proto
-```
-
-Write the content.
-
-```Protobuf
+```protobuf
 syntax = "proto3";
-
 package apache.dubbo.demo.example.v1;
 
 message SayRequest {
@@ -51,135 +41,100 @@ service ExampleService {
 }
 ```
 
-This file declares a service called `ExampleService`, defining a `Say` method along with its request parameter `SayRequest` and return value `SayResponse`.
+### Regenerate the TypeScript code {#generateCode}
 
-## <span id="generateCode">Generate Code</span>
+The repository includes the generated files. After editing the Proto file, install `protoc`, build the workspace plugin, and regenerate the TypeScript messages and service descriptor.
 
-Create a gen directory as the target directory for generated files.
-
-```
-mkdir -p gen
-```
-
-Run the following command to generate code files in the gen directory.
-
-```Shell
-PATH=$PATH:$(pwd)/node_modules/.bin \
-  protoc -I proto \
-  --es_out gen \
-  --es_opt target=ts \
-  --apache-dubbo-es_out gen \
-  --apache-dubbo-es_opt target=ts \
-  example.proto
+```sh
+pnpm --filter @apachedubbo/protoc-gen-apache-dubbo-es build
+pnpm --filter dubbo-node-example generate
+pnpm --filter dubbo-node-example build
 ```
 
-After running the command, you should see the following generated files in the target directory:
+## Publish the service {#implementService}
 
-```Plain Text
-├── gen
-│   ├── example_dubbo.ts
-│   └── example_pb.ts
-├── proto
-│   └── example.proto
-```
+The example's `server.ts` uses `createDubbo()` to manage the lifecycle. Call `publish()` before startup to set the group, version, and method-level execution limits.
 
-## <span id="implementService">Implement Service</span>
+```ts
+import { createDubbo } from "@apachedubbo/dubbo-node";
+import { ExampleService } from "./gen/example_dubbo.js";
 
-Next, we'll need to add business logic to implement ExampleService and register it with DubboRouter.
-
-Create a dubbo.ts file.
-
-```typescript
-import { DubboRouter } from "@apachedubbo/dubbo";
-import { ExampleService } from "./gen/example_dubbo";
-
-export default (router: DubboRouter) =>
-  // registers apache.dubbo.demo.example.v1
-  router.service(ExampleService, {
-    // implements rpc Say
-    async say(req) {
-      return {
-        sentence: `You said: ${req.sentence}`,
-      };
-    },
-  }, { serviceGroup: 'dubbo', serviceVersion: '1.0.0' });
-```
-
-## <span id="startServer">Start Server</span>
-
-Dubbo services can be embedded into a regular Node.js server, Next.js, Express, or Fastify. Here we will use Fastify, so let's install Fastify and the plugin we prepared for Fastify.
-
-```Shell
-npm install fastify @apachedubbo/dubbo-fastify
-```
-
-Create a server.ts file, create a Server, and register the implemented `ExampleService` from the previous step. Then initialize and start the Server, which will receive requests on the specified port.
-
-```typescript
-import { fastify } from "fastify";
-import { fastifyDubboPlugin } from "@apachedubbo/dubbo-fastify";
-import routes from "./dubbo";
-
-async function main() {
-  const server = fastify();
-  await server.register(fastifyDubboPlugin, {
-    routes,
-  });
-  server.get("/", (_, reply) => {
-    reply.type("text/plain");
-    reply.send("Hello World!");
-  });
-  await server.listen({ host: "localhost", port: 8080 });
-  console.log("server is listening at", server.addresses());
-}
-
-void main();
-```
-
-Finally, run the code to start the service.
-
-```Shell
-npx tsx server.ts
-```
-
-## <span id="accessService">Access Service</span>
-
-The simplest way to access the service is to use an HTTP/1.1 POST request, passing parameters in standard JSON format as the HTTP payload. Below is an example using the cURL command:
-
-```Shell
-curl \
- --header 'Content-Type: application/json' \
- --header 'TRI-Service-Version: 1.0.0' \
- --header 'TRI-Service-group: dubbo' \
- --data '{"sentence": "Hello World"}' \
- http://localhost:8080/apache.dubbo.demo.example.v1.ExampleService/Say
-```
-
-You can also use a standard Dubbo client to request the service. We first need to get the service proxy from the generated code, i.e., the dubbo-node package, specify the server address for it, and initialize it before we can make the RPC call.
-
-Create a client.ts file.
-
-```typescript
-import { createPromiseClient } from "@apachedubbo/dubbo";
-import { ExampleService } from "./gen/example_dubbo";
-import { createDubboTransport } from "@apachedubbo/dubbo-node";
-
-const transport = createDubboTransport({
-  baseUrl: "http://localhost:8080",
-  httpVersion: "1.1",
+const app = createDubbo({
+  application: { name: "example-provider" },
+  protocol: {
+    tri: { host: "127.0.0.1", port: 50051, httpJson: { port: 8080 } },
+  },
 });
 
-async function main() {
-  const client = createPromiseClient(ExampleService, transport, { serviceVersion: '1.0.0', serviceGroup: 'dubbo' });
-  const res = await client.say({ sentence: "Hello World" });
-  console.log(res);
+app.publish(ExampleService, {
+  say: ({ sentence }) => ({ sentence: `You said: ${sentence}` }),
+}, {
+  group: "dubbo",
+  version: "1.0.0",
+  methods: { say: { timeoutMs: 1500, executes: 16 } },
+});
+
+await app.start();
+```
+
+### Start the provider {#startServer}
+
+```sh
+pnpm --filter dubbo-node-example server
+```
+
+Port `50051` serves cleartext HTTP/2 Triple and port `8080` serves HTTP/1.1. The example calls `close()` on shutdown to close connections and withdraw registrations.
+
+## Call the service {#accessService}
+
+Use `reference()` to create a typed client. Set `checkTimeoutMs` for the startup check and `timeoutMs` on the RPC for its own deadline.
+
+```ts
+import { createDubbo } from "@apachedubbo/dubbo-node";
+import { ExampleService } from "./gen/example_dubbo.js";
+
+const app = createDubbo({ application: { name: "example-consumer" } });
+const client = app.reference(ExampleService, {
+  url: "http://127.0.0.1:50051",
+  group: "dubbo",
+  version: "1.0.0",
+  check: true,
+  checkTimeoutMs: 5000,
+});
+
+try {
+  await app.start();
+  const reply = await client.say({ sentence: "Hello World" }, { timeoutMs: 1000 });
+  console.log(reply.sentence);
+} finally {
+  await app.close();
 }
-void main();
 ```
 
-Run the client.
+Run the complete example client or send ProtoJSON to the same service.
 
-```Shell
-npx tsx client.ts
+```sh
+pnpm --filter dubbo-node-example client
+curl --fail --http1.1 \
+  -H 'content-type: application/json' \
+  -H 'tri-service-group: dubbo' \
+  -H 'tri-service-version: 1.0.0' \
+  --data '{"sentence":"Hello World"}' \
+  http://127.0.0.1:8080/apache.dubbo.demo.example.v1.ExampleService/Say
 ```
 
+Both calls return `You said: Hello World`. The URL uses the fully qualified Protobuf service name and the wire method `Say`. The generated TypeScript proxy exposes the method as `say`.
+
+## Browser calls and metrics
+
+With the Node.js provider running, start the Web example and open the URL printed by Vite. The browser calls the provider through the same-origin `/rpc` proxy. The example sets a call deadline and message size limits and passes an abort signal when the user cancels. [Web example source](https://github.com/apache/dubbo-js/tree/dubbo3/example/dubbo-web-example)
+
+```sh
+pnpm --filter dubbo-web-example dev --host 127.0.0.1
+```
+
+Set `VITE_DUBBO_PROTOCOL=grpc-web` when starting Vite to call the same service with gRPC-Web.
+
+The observability example configures a Prometheus reader on each side and serves provider and consumer metrics at `9464/metrics` and `9465/metrics`, respectively. [Observability example](https://github.com/apache/dubbo-js/tree/dubbo3/example/dubbo-observable-example)
+
+Next, connect to [Nacos or ZooKeeper](../service-discovery/) or [call a Dubbo Java 3.3 provider](../java-interop/).
