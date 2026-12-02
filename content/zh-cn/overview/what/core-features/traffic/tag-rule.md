@@ -60,3 +60,50 @@ tags:
 | --- | --- | --- | --- |
 | key | string | The name of the key in the Dubbo url address. | Yes |
 | value | StringMatch (oneof) | The matching condition for the value in the Dubbo url address. | Yes |
+
+## 静态标签的备用兜底（Backup Tag）
+
+前文描述的是 `动态规则打标`。Dubbo 同样支持在 provider 实例 URL 上通过 `dubbo.tag` 参数进行 `静态规则打标`。当请求携带的 `dubbo.tag` 未命中任何 provider 的主标签时，默认会回落到所有未打标签的 provider；而在灰度测试等场景下，这往往不够灵活——你可能希望某个 provider 在"自己主标签无流量时"也能承接其他标签的兜底流量。为此 Dubbo 在 `dubbo.tag` 上提供了以 `-backup` 后缀标记的备用标签能力。
+
+### 在 dubbo.tag 中声明备用标签
+
+`dubbo.tag` 是 provider 侧 URL 参数，允许以逗号分隔声明多个标签值。其中**以 `-backup` 结尾的值是备用标签**，其标签名为去掉 `-backup` 后缀后的部分；不以 `-backup` 结尾的值是主标签。`-backup` 仅作为"此标签为备用"的标记，**不参与等值比较**。
+
+例如，provider 实例主标签为 `tag1`，同时声明可作为 `tag2`、`tag3` 的备用：
+
+```properties
+# provider 端配置
+dubbo.tag = tag1,tag2-backup,tag3-backup
+```
+
+上例中 `tag1` 是主标签，`tag2-backup`、`tag3-backup` 表示该实例可作为 `tag2`、`tag3` 的备用提供者。
+
+静态标签路由的匹配顺序为（消费方请求的是普通 tag，不带 `-backup`）：
+
+1. **主标签匹配**：请求 `dubbo.tag` 与 provider `dubbo.tag` 中某个非 `-backup` 值精确相等；
+2. **备用标签匹配**：请求 `dubbo.tag` 与 provider `dubbo.tag` 中某个 `-backup` 值去掉后缀后的标签名精确相等；
+3. 若仍未命中且未开启 `dubbo.force.tag`，回落到没有声明任何 `dubbo.tag` 的 provider。
+
+例如，当请求 `dubbo.tag=tag2` 在该应用内没有主标签为 `tag2` 的实例时，上面这个实例会作为 `tag2` 的备用承接这部分流量（命中其 `tag2-backup` 值）。
+
+### dubbo.recent.backup.tag
+
+`dubbo.recent.backup.tag`（默认 `false`）开启"就近兜底"模式：当主标签和备用标签精确匹配都未命中时，在所有声明的备用标签名（即 `-backup` 值去掉后缀后的标签名）中按字典序向上取**最近**的一个（即不小于请求 tag 的最小备用标签名），路由到该备用标签对应的实例集合。这适用于按标签分级划分的泳道隔离场景——请求某一层级的流量，在不存在同级实例时自动上浮到最近的更高层级泳道。
+
+例如，应用内有如下 `dubbo.tag` 声明：
+
+| 实例 | dubbo.tag |
+| --- | --- |
+| A | tag1-backup |
+| B | tag5-backup |
+
+请求 `dubbo.tag=tag3` 时，主标签和精确备用匹配均未命中；开启 `dubbo.recent.backup.tag=true` 后，不小于 `tag3` 的最小备用标签名为 `tag5`，因此流量路由到实例 B。
+
+> 当不存在满足条件的备用标签（所有备用标签名都小于请求 tag）时，仍按默认规则回落到没有声明 `dubbo.tag` 的 provider。
+
+### 优先级与约束
+
+- `dubbo.force.tag=true`（强制标签）优先级最高：开启后，请求 tag 未命中主标签时，**备用标签精确匹配兜底仍然生效**（仍属于"按 tag 路由"），但 `dubbo.recent.backup.tag` 就近兜底与无标签回落会被跳过。若主标签和备用标签均未命中，直接返回无可用 provider。
+- 备用标签（`-backup` 后缀）与 `dubbo.recent.backup.tag` 仅在**静态标签路由**下生效。当应用配置了已启用的动态标签规则（`TagRouterRule`）时，路由走动态分支，备用标签不会被计算。
+- `dubbo.tag` 是 provider 侧属性，消费端 reference 上配置的同名参数不会覆盖 provider 声明的值。
+- `-backup` 后缀只是标记，匹配时永远以去掉后缀后的标签名参与比较，`-backup` 本身不进入等值。因此请求中不应携带 `-backup` 后缀；带 `-backup` 后缀的请求 tag 不会命中任何主标签或备用标签。
