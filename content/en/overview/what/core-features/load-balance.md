@@ -98,6 +98,7 @@ For specific configuration methods, refer to the following multi-language implem
 
 * [Java](../../mannual/java-sdk/tasks/service-discovery/loadbalance)
 * [Golang](../../mannual/golang-sdk/)
+* [Python](../../mannual/python-sdk/tutorial/traffic-management/)
 
 ## Custom Extension
 Load balancing strategies support custom extension implementations. For details, see [Dubbo Extensibility](../extensibility)

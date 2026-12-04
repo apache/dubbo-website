@@ -90,6 +90,7 @@ public class Consumer {
 The above is a procedural explanation of Dubbo microservice development. For detailed guidance steps in actual development, please refer to:
 * [Java Microservice Development Quick Start](../../mannual/java-sdk/quick-start)
 * [Go Microservice Development Quick Start](../../mannual/golang-sdk/quickstart)
+* [Getting Started with Python Microservices](../../mannual/python-sdk/quick-start)
 * [Rust Microservice Development Quick Start](../../mannual/rust-sdk/quick-start)
 * [Node.js Microservice Development Quick Start](https://github.com/apache/dubbo-js)
 

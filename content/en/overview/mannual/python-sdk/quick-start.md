@@ -2,235 +2,198 @@
 aliases:
     - /en/docs3-v2/python-sdk/quick-start/
     - /en/overview/quickstart/python/
-description: Dubbo-python Quick Start
+description: Write a provider and a consumer in Python, then connect them through a registry.
 linkTitle: Quick Start
 title: Quick Start
 type: docs
-weight: 1
+weight: 2
 ---
 
-This guide will help you get started with Dubbo in Python with a simple working example. See the full [example here](https://github.com/apache/dubbo-python/tree/main/samples/helloworld).
+In this guide you write a small service and call it from another program. There are three parts, which have the same names in every Dubbo language:
 
-## 1. Prerequisites
+- The **service definition** states which methods a service has. Both sides share it, as they share an interface in Java or a `.proto` file in gRPC.
+- The **provider** implements the service and serves it.
+- The **consumer** calls it.
 
-- Python 3.11 or higher
-- Compatible `pip` version
+At first the consumer knows the address of the provider. Then you add a registry, so that it finds the provider by itself.
 
-## 2. Install Dubbo-Python
+You need Python 3.11 or later, and Docker for the part with the registry.
 
-- Install Directly
+## Install Dubbo {#install}
 
-   ```sh
-   pip install apache-dubbo
-   ```
-- Install from source
+```shell
+pip install "apache-dubbo[protoc]"
+```
 
-   ```sh
-   git clone https://github.com/apache/dubbo-python.git
-   cd dubbo-python && pip install .
-   ```
+The `protoc` extra adds the tool that generates code from a `.proto` file.
 
-## 3. Build a Dubbo Service
+## Define the service {#define}
 
-### Building the Dubbo Server
+Create `greeter.proto`. It says that the service `Greeter` has one method, `SayHello`, which takes a name and returns a message:
+
+```protobuf
+syntax = "proto3";
+
+// Other applications find the service by the name org.apache.dubbo.samples.Greeter
+package org.apache.dubbo.samples;
+
+service Greeter {
+  rpc SayHello (HelloRequest) returns (HelloReply);
+}
+
+message HelloRequest {
+  string name = 1;
+}
+
+message HelloReply {
+  string message = 1;
+}
+```
+
+Generate the Python code from it:
+
+```shell
+python -m grpc_tools.protoc -I. --python_out=. --pyi_out=. --python-dubbo_out=. greeter.proto
+```
+
+You get the messages in `greeter_pb2.py`, with their types for your editor in `greeter_pb2.pyi`, and the service in `greeter_dubbo.py`. The service consists of two classes: `GreeterServicer`, which the provider implements, and `Greeter`, which the consumer calls.
+
+## Write the provider {#provider}
+
+Create `server.py` in the same directory. It implements the method, which is called `say_hello` in Python, and hands the implementation to a Dubbo application, which serves it:
 
 ```python
-import dubbo
-from dubbo.configs import ServiceConfig
-from dubbo.proxy.handlers import RpcMethodHandler, RpcServiceHandler
+import asyncio
 
-class UnaryServiceServicer:
-    def say_hello(self, message: bytes) -> bytes:
-        print(f"Received message from client: {message}")
-        return b"Hello from server"
+from dubbo import Dubbo
+from dubbo.config import ApplicationConfig
 
-def build_service_handler():
-    # build a method handler
-    method_handler = RpcMethodHandler.unary(
-        method=UnaryServiceServicer().say_hello, method_name="unary"
-    )
-    # build a service handler
-    service_handler = RpcServiceHandler(
-        service_name="org.apache.dubbo.samples.HelloWorld",
-        method_handlers=[method_handler],
-    )
-    return service_handler
+from greeter_dubbo import GreeterServicer
+from greeter_pb2 import HelloReply, HelloRequest
+
+
+# The implementation of the service
+class GreeterImpl(GreeterServicer):
+    async def say_hello(self, request: HelloRequest) -> HelloReply:
+        return HelloReply(message=f"Hello, {request.name}!")
+
+
+async def main() -> None:
+    # Create the application and name it. It serves port 50051 by default.
+    app = Dubbo(application=ApplicationConfig(name="greeter-server"))
+    # Choose the implementation to serve
+    app.export(GreeterImpl())
+
+    # Entering the block starts the application, and leaving it stops it
+    async with app:
+        print("Serving on port 50051; press Ctrl+C to stop")
+        # Wait here until Ctrl+C
+        await app.serve_forever()
+
 
 if __name__ == "__main__":
-    # build service config
-    service_handler = build_service_handler()
-    service_config = ServiceConfig(
-        service_handler=service_handler, host="127.0.0.1", port=50051
-    )
-    # start the server
-    server = dubbo.Server(service_config).start()
-
-    input("Press Enter to stop the server...\n")
+    asyncio.run(main())
 ```
 
-### Building the Dubbo Client
+## Write the consumer {#consumer}
+
+Create `client.py`. The consumer is a Dubbo application too. It exports nothing, and refers to the service instead:
 
 ```python
-import dubbo
-from dubbo.configs import ReferenceConfig
+import asyncio
 
-class UnaryServiceStub:
-    def __init__(self, client: dubbo.Client):
-        self.unary = client.unary(method_name="unary")
+from dubbo import Dubbo
 
-    def say_hello(self, message: bytes) -> bytes:
-        return self.unary(message)
+from greeter_dubbo import Greeter
+from greeter_pb2 import HelloRequest
+
+
+async def main() -> None:
+    app = Dubbo()
+    # An object with the methods of Greeter, which calls the provider at this address
+    greeter = app.refer(Greeter, url="tri://127.0.0.1:50051")
+
+    async with app:
+        # Looks like a local call, and runs in the provider
+        reply = await greeter.say_hello(HelloRequest(name="Dubbo"))
+        print(reply.message)
+
 
 if __name__ == "__main__":
-    # Create a client
-    reference_config = ReferenceConfig.from_url(
-        "tri://127.0.0.1:50051/org.apache.dubbo.samples.HelloWorld"
-    )
-    dubbo_client = dubbo.Client(reference_config)
-    unary_service_stub = UnaryServiceStub(dubbo_client)
-
-    # Call the remote method
-    result = unary_service_stub.say_hello(b"Hello from client")
-    print(result)
+    asyncio.run(main())
 ```
 
-## 4. Run the Dubbo Service
+## Run it {#run}
 
-Navigate to the Quick Start example directory:
+Start the provider, and leave it running:
 
-```bash
-cd samples/helloworld
+```console
+$ python server.py
+Serving on port 50051; press Ctrl+C to stop
 ```
 
-Run the Server:
+In another terminal, run the consumer:
 
-```bash
-python server.py
+```console
+$ python client.py
+Hello, Dubbo!
 ```
 
-Run the Client:
+The consumer sent the name `Dubbo` over the network, the provider ran `say_hello`, and the result came back. The call used Triple, the protocol that Dubbo recommends. It runs over HTTP/2 and is compatible with gRPC.
 
-```bash
-python client.py
-```
+## Find the provider through a registry {#registry}
 
-## 5. Code Walkthrough
+An address in the code is fine for a first try. In production, providers run on many machines and come and go with each deployment. A registry keeps track of them: each provider registers its address when it starts, and consumers look up the addresses by the name of the service. The calls themselves go directly from consumer to provider, not through the registry:
 
-### 5.1 Exposing the Service
+![The provider registers its address, the consumer gets it from the registry, and then calls the provider directly.](/imgs/python/en/registry.svg)
 
-First, define the service methods you want to expose, as shown below:
+1. Stop the provider with Ctrl+C, and install support for ZooKeeper:
 
-```python
-class UnaryServiceServicer:
-    def say_hello(self, message: bytes) -> bytes:
-        print(f"Received message from client: {message}")
-        return b"Hello from server"
-```
+   ```shell
+   pip install "apache-dubbo[zookeeper]"
+   ```
 
-Next, we use the `RpcMethodHandler` constructor methods (`unary`, `client_stream`, `server_stream`, `bi_stream`) to build the method and define its properties. Key parameters include:
+   Start a ZooKeeper server in another terminal, and leave it running:
 
-- `callable_method`: The method itself.
-- `method_name`: The exposed method name, defaulting to the method’s own name.
-- `request_deserializer`: The deserialization function for requests (or method parameters). By default, it returns raw `bytes`.
-- `response_serializer`: The serialization function for responses (or return values). If not set, the return value must be in `bytes`, `bytearray`, or `memoryview`.
+   ```shell
+   docker run --rm -p 127.0.0.1:2181:2181 zookeeper:3.9.5
+   ```
 
-If the method’s parameters and return values are in `bytes`, we can get a minimal `RpcMethodHandler` as follows:
+2. In `server.py`, replace the import from `dubbo.config` and the `app = Dubbo(...)` statement:
 
-```python
-method_handler = RpcMethodHandler.unary(
-        method=UnaryServiceServicer().say_hello, method_name="unary"
-    )
-```
+   ```python
+   from dubbo.config import ApplicationConfig, RegistryConfig
 
-Next, we use `RpcServiceHandler` to build the service, with parameters including:
+   app = Dubbo(
+       application=ApplicationConfig(name="greeter-server"),
+       # New: on start, register the services of this application here
+       registries={"default": RegistryConfig(address="zookeeper://127.0.0.1:2181")},
+   )
+   ```
 
-- `service_name`: The name of the exposed service.
-- `method_handlers`: The set of methods for the service, as a `List[RpcMethodHandler]`.
+3. In `client.py`, add the import, and replace the `app` and `greeter` statements:
 
-This results in the following `RpcServiceHandler`:
+   ```python
+   from dubbo.config import ApplicationConfig, RegistryConfig
 
-```python
-service_handler = RpcServiceHandler(
-        service_name="org.apache.dubbo.samples.HelloWorld",
-        method_handlers=[method_handler],
-    )
-```
+   app = Dubbo(
+       # New: an application that uses a registry needs a name
+       application=ApplicationConfig(name="greeter-client"),
+       # New: the same registry as the provider
+       registries={"default": RegistryConfig(address="zookeeper://127.0.0.1:2181")},
+   )
+   # Changed: no url, so the address comes from the registry
+   greeter = app.refer(Greeter)
+   ```
 
-Finally, we configure `ServiceConfig`, passing in the `RpcServiceHandler` as well as the `host` (address), `port`, `protocol`, and other details for the service. Passing this to `dubbo.Server` exposes the service, as shown below:
+Run `server.py` and `client.py` again as before. The greeting is the same, but now the consumer found the provider through ZooKeeper. If you start more providers on other ports, its calls are spread across them.
 
-```python
-service_config = ServiceConfig(
-        service_handler=service_handler, host="127.0.0.1", port=50051
-    )
-# start the server
-server = dubbo.Server(service_config).start()
-```
+When you stop the provider on Linux or macOS, it now takes about 3 seconds longer. It leaves the registry first, and keeps serving for a moment so that consumers have time to move to other providers.
 
-### 5.2 Referencing the Service
+## Next steps {#next}
 
-To reference the service on the Server, we first configure `ReferenceConfig` with the following parameters:
+You now have a provider, a consumer and a registry. From here, take it step by step:
 
-- `protocol`: The protocol used by the Server, such as `tri` (Triple).
-- `service`: The name of the referenced service.
-- `host`: The service address.
-- `port`: The service port.
-
-Additionally, we can use `ReferenceConfig.from_url` to configure `ReferenceConfig` by parsing a URL string automatically. Once configured, we can create a `dubbo.Client`.
-
-Example:
-
-```python
-reference_config = ReferenceConfig.from_url(
-        "tri://127.0.0.1:50051/org.apache.dubbo.samples.HelloWorld"
-    )
-dubbo_client = dubbo.Client(reference_config)
-```
-
-Then, we can use the `unary`, `client_stream`, `server_stream`, and `bi_stream` methods of `dubbo.Client` to construct and call the service. Parameters for these methods are:
-
-- `method_name`: The name of the referenced method.
-- `request_serializer`: The serialization function for the request (or method parameters). If not set, ensure that the return value is `bytes`, `bytearray`, or `memoryview`.
-- `response_deserializer`: The deserialization function for the response (or return value). By default, it returns raw `bytes`.
-
-This lets us use the `RpcCallable` object returned by these methods to make the service call. Example:
-
-```python
-class UnaryServiceStub:
-    def __init__(self, client: dubbo.Client):
-        self.unary = client.unary(method_name="unary")
-
-    def say_hello(self, message: bytes) -> bytes:
-        return self.unary(message)
-```
-
-## 6 More examples
-
-{{< blocks/section color="white" height="auto">}}
-<div class="td-content list-page">
-    <div class="lead"></div><header class="article-meta">
-    </header><div class="row">
-    <div class="col-sm col-md-6 mb-4">
-        <div class="h-100 card shadow" href="#">
-            <div class="card-body">
-                <h4 class="card-title">
-                     <a href='{{< relref "../../mannual/python-sdk/custom-serialization/" >}}'>Custom Serialization</a>
-                </h4>
-                <p>Dubbo-python Custom Serialization</p>
-            </div>
-        </div>
-    </div>
-    <div class="col-sm col-md-6 mb-4">
-        <div class="h-100 card shadow" href="#">
-            <div class="card-body">
-                <h4 class="card-title">
-                     <a href='{{< relref "../../mannual/python-sdk/streaming/" >}}'>Streaming Communication Mode</a>
-                </h4>
-                <p>Implementing a Streaming Communication Model with Dubbo-Python</p>
-            </div>
-        </div>
-    </div>
-</div>
-<hr>
-</div>
-
-{{< /blocks/section >}}
+1. [Define services](../tutorial/service-definition/): more methods and types, definitions in plain Python, and tests.
+2. [Tutorial](../tutorial/): streaming, errors and timeouts, configuration, and the other topics one by one.
+3. [Interoperability](../interoperability/) and [Integrations](../integrations/): connect to Java, Go and gRPC, or call services from a web application or an agent.

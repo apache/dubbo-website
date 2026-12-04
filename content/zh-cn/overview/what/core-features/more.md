@@ -15,6 +15,7 @@ weight: 11
 多种语言 sdk 在功能实现、配置方式上会略有差异，具体功能列表和使用方式可参考如下文档：
 * [Java](../../mannual/java-sdk/)
 * [Golang](../../mannual/golang-sdk/tutorial/)
+* [Python](../../mannual/python-sdk/tutorial/)
 
 ## 控制服务调用行为
 * 服务版本
