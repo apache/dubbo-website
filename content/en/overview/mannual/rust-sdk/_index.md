@@ -6,6 +6,6 @@ description: Rust SDK User Manual
 linkTitle: Rust SDK
 title: Rust SDK Manual
 type: docs
-weight: 5
+weight: 6
 ---
 

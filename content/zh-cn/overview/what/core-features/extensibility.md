@@ -121,3 +121,4 @@ Dubbo 官方支持 Zookeeper、Nacos、Etcd、Redis 等元数据中心实现。
 
 * [Java 扩展点手册](../../mannual/java-sdk/reference-manual/spi/description/)
 * [Go 扩展点手册](../../mannual/golang-sdk/sourcecode/aop_and_extension/)
+* [Python 扩展点手册](../../mannual/python-sdk/tutorial/extensibility/)

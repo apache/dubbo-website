@@ -100,6 +100,7 @@ Regardless of whether the Istio control plane is used, the JWT token for Request
 The definition of the authentication API varies slightly for each language implementation. For specific definitions, please refer to the respective SDK documentation:
 * [Java](/)
 * [Go](/)
+* [Python](../../mannual/python-sdk/tutorial/security/)
 * [Rust](/)
 * [Node.js](/)
 

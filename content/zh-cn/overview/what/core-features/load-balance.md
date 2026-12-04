@@ -100,6 +100,7 @@ Dubbo 支持在服务提供者一侧配置默认的负载均衡策略，这样�
 
 * [Java](../../mannual/java-sdk/)
 * [Golang](../../mannual/golang-sdk/)
+* [Python](../../mannual/python-sdk/tutorial/traffic-management/)
 
 ## 自定义扩展
 负载均衡策略支持自定义扩展实现，具体请参见 [Dubbo 可扩展性](../extensibility)
