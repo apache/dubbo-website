@@ -65,6 +65,7 @@ Dubbo 服务发现扩展了多种注册中心组件支持，如 Nacos、Zookeepe
 
 * [Java](../../mannual/java-sdk/reference-manual/registry)
 * [Golang](../../mannual/golang-sdk/sourcecode/registry/)
+* [Python](../../mannual/python-sdk/tutorial/service-discovery/)
 * [Rust](../../mannual/rust-sdk/)
 
 Dubbo 还支持一个应用内配置多注册中心的情形如双注册、双订阅等，这对于实现不同集群地址数据互通、集群迁移等场景非常有用处，我们将在未来文档中添加 `最佳实践` 对这部分内容进行示例说明。

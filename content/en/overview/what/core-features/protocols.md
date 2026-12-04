@@ -80,6 +80,7 @@ For the configuration and usage methods of the above protocols, including how to
 
 * [Java](../../mannual/java-sdk/reference-manual/protocol/)
 * [Golang](../../mannual/golang-sdk/sourcecode/protocol/)
+* [Python](../../mannual/python-sdk/tutorial/service-definition/#protocol)
 * [Rust](../../mannual/rust-sdk/)
 
 ## Custom Extensions

@@ -14,6 +14,7 @@ content:
           links:
             - '[Java 微服务开发](../quickstart/java/)'
             - '[Go 微服务开发](../quickstart/go/)'
+            - '[Python 微服务开发](../quickstart/python/)'
             - '[Rust 微服务开发](../quickstart/rust/)'
             - '[Node.js 微服务开发](https://github.com/apache/dubbo-js)'
           name: 尝试使用 Dubbo 开发微服务
@@ -39,6 +40,7 @@ content:
           links:
             - "[Java 参考手册](../mannual/java-sdk/)"
             - "[Golang 参考手册](../mannual/golang-sdk/)"
+            - "[Python 参考手册](../mannual/python-sdk/)"
             - "[Rust 参考手册](../mannual/rust-sdk//)"
             - "[Node 参考手册](https://github.com/apache/dubbo-js)"
         - name: "关心 Dubbo3"
