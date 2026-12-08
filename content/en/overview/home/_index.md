@@ -14,6 +14,7 @@ content:
           links:
             - '[Java Microservice Development](../quickstart/java/)'
             - '[Go Microservice Development](../quickstart/go/)'
+            - '[Python Microservice Development](../quickstart/python/)'
             - '[Rust Microservice Development](../quickstart/rust/)'
             - '[Node.js Microservice Development](https://github.com/apache/dubbo-js)'
           name: Try developing microservices with Dubbo
@@ -39,6 +40,7 @@ content:
           links:
             - "[Java Reference Manual](../mannual/java-sdk/)"
             - "[Golang Reference Manual](../mannual/golang-sdk/)"
+            - "[Python Reference Manual](../mannual/python-sdk/)"
             - "[Rust Reference Manual](../mannual/rust-sdk/)"
             - "[Node.js Reference Manual](https://github.com/apache/dubbo-js)"
         - name: "Dubbo3 Focus"

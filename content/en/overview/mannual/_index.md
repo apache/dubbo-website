@@ -50,6 +50,16 @@ weight: 2
         <div class="h-100 card shadow">
             <div class="card-body">
                 <h4 class="card-title">
+                    <a href='{{< relref "./python-sdk" >}}'>Python SDK</a>
+                </h4>
+                <p>Dubbo Python SDK Manual</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm col-md-6 mb-4">
+        <div class="h-100 card shadow">
+            <div class="card-body">
+                <h4 class="card-title">
                     <a href='{{< relref "./nodejs-sdk" >}}'>Node.js</a>
                 </h4>
                 <p>Dubbo Node.js SDK Manual</p>
@@ -73,16 +83,6 @@ weight: 2
                     <a href='{{< relref "./rust-sdk" >}}'>Rust SDK</a>
                 </h4>
                 <p>Dubbo Rust SDK Manual</p>
-            </div>
-        </div>
-    </div>
-    <div class="col-sm col-md-6 mb-4">
-        <div class="h-100 card shadow">
-            <div class="card-body">
-                <h4 class="card-title">
-                    <a href='{{< relref "./python-sdk" >}}'>Python SDK</a>
-                </h4>
-                <p>Dubbo Python SDK Manual</p>
             </div>
         </div>
     </div>
