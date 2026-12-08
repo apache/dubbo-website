@@ -1,0 +1,153 @@
+---
+description: Discover and call Dubbo Java 3.3 services from Node.js over Triple IDL or Triple Wrapper with Hessian2
+linkTitle: Dubbo Java Interoperability
+title: Dubbo Java 3.3 Interoperability
+type: docs
+weight: 3
+---
+
+Dubbo Java 3.3 and Node.js share [application-level discovery](../service-discovery/). Choose the client API according to how the provider defines its service.
+
+| Mode | Contract and encoding | Supported direction |
+| --- | --- | --- |
+| Triple IDL | Share a `.proto` file and generate clients and descriptors. Triple carries Protobuf messages over HTTP/2. | Java ↔ Node.js, including unary and streaming RPCs. |
+| Triple Hessian2 | Java exports an interface. Node.js declares the Java method signatures and sends Triple Wrapper messages with Hessian2 arguments. | Node.js → Java for unary RPCs. |
+
+A Node.js provider exports Protobuf IDL services with `publish()`. Its optional [HTTP/1.1 JSON listener](../quick-start/#http-json) exposes the same IDL service using ProtoJSON. Dubbo Java can also expose a separate HTTP/1.1 `application/json` path for Java-interface calls. The Node.js Java-interface client selects it with `encoding: "http-json"`.
+
+## Share application-level discovery
+
+Use the same Nacos namespace and registry group or the same ZooKeeper registry root. Match the fully qualified service name, service group, and service version. The registry group and the RPC service group are separate settings.
+
+For local metadata on a Java provider, configure instance registration and the Triple metadata service. The following is a Java-side ZooKeeper example.
+
+```properties
+dubbo.application.name=example-java-provider
+dubbo.application.metadata-type=local
+dubbo.application.metadata-service-protocol=tri
+dubbo.registry.address=zookeeper://127.0.0.1:2181
+dubbo.registry.register-mode=instance
+dubbo.protocol.name=tri
+dubbo.protocol.port=50051
+```
+
+Set `dubbo.application.service-discovery.migration=FORCE_APPLICATION` on Java consumers to use only application-level discovery.
+
+The Node.js publisher uses `application.metadataType: "local"` by default. For remote metadata, set `dubbo.application.metadata-type=remote` on the Java provider or `application.metadataType: "remote"` on the Node.js provider. Point Java's `dubbo.metadata-report.address` and Node.js's `metadataReport.registry` at the same metadata store, using a registry ID for the Node.js setting. The store holds the interface-to-application mappings and the remote metadata keyed by revision.
+
+For Nacos 3.2, Node.js can select HTTP v3 with `nacosApiVersion=v3`. Use the Java registry client's address format on the Java side. Both clients must be able to read the same instance and metadata records. With TLS, configure trust for local metadata reads via `connection.tls`. A Reference can override the TLS settings for its RPC connections. [TLS for discovered services](https://github.com/apache/dubbo-js/blob/dubbo3/packages/dubbo-node/README.md#tls-for-discovered-services)
+
+## Triple IDL with Protobuf
+
+Generate Java bindings and the Node.js service descriptor from the same Proto file. On a Java provider, export the generated service with protocol `tri`, and set the service group and version in `ServiceConfig`. The Node.js consumer uses `reference()`. The code below uses the [Quick Start](../quick-start/) descriptor and ZooKeeper.
+
+```ts
+import { createDubbo } from "@apachedubbo/dubbo-node";
+import { ExampleService } from "./gen/example_dubbo.js";
+
+const app = createDubbo({
+  application: { name: "java-idl-consumer" },
+  registry: { main: { address: "zookeeper://127.0.0.1:2181" } },
+});
+const client = app.reference(ExampleService, {
+  group: "dubbo",
+  version: "1.0.0",
+  check: true,
+});
+try {
+  await app.start();
+  console.log(await client.say({ sentence: "Ada" }, { timeoutMs: 1000 }));
+} finally {
+  await app.close();
+}
+```
+
+In the reverse direction, run the [Node.js provider with a registry](../service-discovery/). In Java, create a `ReferenceConfig` for the generated service interface, set `protocol` to `tri`, and use the Node.js provider's group and version (`dubbo` and `1.0.0` in the example). Add the reference and registry to `DubboBootstrap` and start it. Use the generated stub obtained from `reference.get()` to call the service. The regression suite below exercises discovery and calls in both directions with real Java processes. [Java consumer implementation in the interoperability suite](https://github.com/apache/dubbo-js/blob/dubbo3/packages/dubbo-node-test/java/src/main/java/org/apache/dubbo/js/interop/DiscoveryMain.java)
+
+For direct calls, put `url: "http://127.0.0.1:50051"` on the Node.js reference. Use `http://` for cleartext HTTP/2 and `https://` for TLS. A Node.js client managing its own transport can also use `createTripleTransport()` with `createPromiseClient()`. [Triple transport reference](https://github.com/apache/dubbo-js/blob/dubbo3/packages/dubbo-node/README.md#call-dubbo-java-33-with-protobuf)
+
+## Triple Wrapper with Hessian2
+
+On the Java provider, export the Java interface through Triple and set `dubbo.protocol.serialization=hessian2` on that protocol. On Node.js, describe each unary RPC with `defineJavaInterface()` and `javaUnary()`. Use Java runtime type names for `parameterTypes` and `returnType`. For an overloaded Java method, give each signature a distinct JavaScript method name. The wrapper carries the declared Java types and serializer to the provider.
+
+Dubbo Java 3.3 can use `application/grpc+proto` on both the IDL and Wrapper paths. The client chooses the message format through the service descriptor or `encoding: "wrapper"`.
+
+Build the workspace example as described in the [Quick Start](../quick-start/). Start the Java 3.3.7 example provider with JDK 17 or later and Maven. Set the same ZooKeeper URL on the Java provider and Node.js consumer to exercise application-level discovery.
+
+```sh
+DUBBO_JAVA_REGISTRY_URL='zookeeper://127.0.0.1:2181' \
+  mvn -f example/dubbo-node-example/java-provider/pom.xml compile exec:java
+```
+
+```sh
+DUBBO_REGISTRY_URL='zookeeper://127.0.0.1:2181' \
+  pnpm --filter dubbo-node-example client:java wrapper Ada
+```
+
+The Node.js client declares `greet(String)` and creates the managed reference as follows.
+
+```ts
+import { createDubbo, defineJavaInterface, javaUnary } from "@apachedubbo/dubbo-node";
+
+const GreetingService = defineJavaInterface("org.apache.dubbo.example.GreetingService", {
+  greet: javaUnary<[name: string], string>({
+    method: "greet",
+    parameterTypes: ["java.lang.String"],
+    returnType: "java.lang.String",
+  }),
+  findProfile: javaUnary<[id: bigint], { id: bigint; tags: string[] }>({
+    method: "findProfile",
+    parameterTypes: ["long"],
+    returnType: "org.apache.dubbo.example.Profile",
+    returnSchema: {
+      kind: "object",
+      className: "org.apache.dubbo.example.Profile",
+      fields: {
+        id: "long",
+        tags: { kind: "list", element: "java.lang.String" },
+      },
+    },
+  }),
+});
+
+const app = createDubbo({
+  application: { name: "java-example-consumer" },
+  registry: { main: { address: "zookeeper://127.0.0.1:2181" } },
+});
+const client = app.referenceJava(GreetingService, {
+  group: "dubbo",
+  version: "1.0.0",
+  encoding: "wrapper",
+  check: true,
+});
+try {
+  await app.start();
+  console.log(await client.greet("Ada", { timeoutMs: 1500 }));
+  const profile = await client.findProfile(9007199254740993n, { timeoutMs: 1500 });
+  console.log(profile.id, profile.tags);
+} finally {
+  await app.close();
+}
+```
+
+The example returns `Hello, Ada` and also invokes `findProfile(long)` with `9007199254740993n`. To run it with direct URLs, omit the registry variables on both processes. The client defaults to `http://127.0.0.1:50052`. Use `client:java http-json Ada` to exercise the Java provider's HTTP/1.1 JSON `greet` endpoint. [Java provider and Node.js client source](https://github.com/apache/dubbo-js/tree/dubbo3/example/dubbo-node-example)
+
+| Java data | Node.js representation with Hessian2 |
+| --- | --- |
+| `long` | Use `bigint` to retain all 64 bits. |
+| Nested DTO | Use an object schema with the concrete Java `className` and `fields` where the runtime signature alone cannot identify field types. |
+| Generic `List`, `Set`, or `Map` | Keep erased class names such as `java.util.Map` in the method signature. Use `parameterSchemas` and `returnSchema` for element, key, and value types. Supply native `Map` and `Set` where appropriate. |
+| Shared objects or cyclic graphs | Wrapper preserves identity within each argument or reply. |
+
+[Hessian2 value schema reference](https://github.com/apache/dubbo-js/blob/dubbo3/packages/dubbo-node/README.md#hessian2-value-schemas)
+
+## Verify both directions
+
+With the workspace built, install JDK 17 or later, Maven, `protoc`, OpenSSL, and `curl`, and run this from the repository root. The suite defaults to Dubbo Java 3.3.7 and starts ZooKeeper locally. It verifies bidirectional Protobuf calls, discovery with local and remote metadata, and Java-interface calls with Hessian2. The test instructions also cover running against authenticated Nacos 3.2.4.
+
+```sh
+pnpm --filter @apachedubbo/protoc-gen-apache-dubbo-es build
+pnpm --filter @apachedubbo/dubbo-node-test test:interop
+```
+
+[Java interoperability test instructions](https://github.com/apache/dubbo-js/tree/dubbo3/packages/dubbo-node-test#dubbo-java-interoperability)
