@@ -1,265 +1,80 @@
 ---
-aliases:
-    - /zh/docs3-v2/rust-sdk/quick-start/
-    - /zh-cn/docs3-v2/rust-sdk/quick-start/
-description: 使用 dubbo-js 开发运行在浏览器页面的微服务。
-linkTitle: Web浏览器访问Dubbo服务
-title: Web 浏览器访问 Dubbo 服务
+description: 运行 Dubbo Web SDK 示例，在浏览器调用 Protobuf 服务
+linkTitle: 快速开始
+title: 在浏览器调用 Dubbo 服务
 type: docs
 weight: 1
 ---
 
-基于 Dubbo3 定义的 Triple 协议，你可以轻松编写浏览器、gRPC 兼容的 RPC 服务，并让这些服务同时运行在 HTTP/1 和 HTTP/2 上。[Dubbo TypeScript SDK](https://github.com/apache/dubbo-js/) 支持使用 IDL 或编程语言特有的方式定义服务，并提供一套轻量的 API 来发布或调用这些服务。
+Web SDK 从 Protobuf 服务描述符创建带类型的 TypeScript 客户端。本示例从浏览器调用 Node.js 提供者的 `ExampleService.Say`，可在页面切换 Triple HTTP JSON 和 gRPC-Web。[Web 示例源码](https://github.com/apache/dubbo-js/tree/dubbo3/example/dubbo-web-example)
 
-Dubbo-js 已于 9 月份发布支持 Dubbo3 协议的首个 alpha 版本，它的发布将有机会彻底改变微服务前后端的架构与通信模式，让你能直接在浏览器页面或web服务器中访问后端 Dubbo RPC 服务。
+## 运行示例
 
+使用 Node.js 22 和 pnpm 8.15.9。从 `dubbo-js` 仓库的 `dubbo3` 分支根目录安装依赖并构建工作区。示例已附带生成的 TypeScript 文件。
 
-# 浏览器 Web 应用示例
-
-本示例演示了如何使用 dubbo-js 开发运行在浏览器上的 web 应用程序，web 页面将调用 dubbo node.js 开发的后端服务并生成页面内容。本示例演示基于 IDL 和非 IDL 两种编码模式。
-
-
-## IDL 模式
-
-### 前置条件
-
-首先，我们将使用 Vite 来生成我们的前端项目模板，它内置了我们稍后需要的所有功能支持。
-
-```shell
-npm create vite@latest -- dubbo-web-example --template react-ts
-cd dubbo-web-example
-npm install
+```sh
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm build
+pnpm --filter dubbo-node-example build
+pnpm --filter dubbo-web-example build
 ```
 
-因为使用 Protocol Buffer 的原因，我们首先需要安装相关的代码生成工具，这包括 `@bufbuild/protoc-gen-es`、`@bufbuild/protobuf`、`@apachedubbo/protoc-gen-apache-dubbo-es`、`@apachedubbo/dubbo`。
+分别在两个终端启动提供者和前端。
 
-```shell
-npm install @bufbuild/protoc-gen-es @bufbuild/protobuf @apachedubbo/protoc-gen-apache-dubbo-es @apachedubbo/dubbo
+```sh
+pnpm --filter dubbo-node-example server
 ```
 
-### 使用 Proto 定义服务
-
-现在，使用 Protocol Buffer (IDL) 来定义一个 Dubbo 服务。
-
-src 下创建 util/proto 目录，并生成文件
-
-```shell
-mkdir -p src/util/proto && touch src/util/proto/example.proto
+```sh
+pnpm --filter dubbo-web-example dev --host 127.0.0.1
 ```
 
-写入内容
+打开 Vite 打印的地址，输入 `Ada` 并点击 **Send**，页面会显示 `You said: Ada`。将 **Protocol** 切换为 **gRPC-Web** 再发送，可用另一种协议调用同一个方法。启动 Vite 时设置 `VITE_DUBBO_PROTOCOL=grpc-web`，可将 gRPC-Web 设为页面初始选项。
 
-```protobuf
-syntax = "proto3";
+浏览器向同源的 `/rpc` 发请求。Vite 去掉前缀并转发到提供者的 HTTP 监听地址，默认是 `http://127.0.0.1:8080`。提供者使用其他 HTTP 地址时，在启动 Vite 时设置 `DUBBO_HTTP_ORIGIN`。示例中的 `50051` 端口用于原生 HTTP/2 Triple 客户端。[Node.js 提供者文档](../../nodejs-sdk/quick-start/)
 
-package apache.dubbo.demo.example.v1;
+### 体验取消与超时
 
-message SayRequest {
-  string sentence = 1;
-}
+单次调用的截止时间为 1.5 秒，序列化后的请求和响应消息上限均为 64 KiB。要观察慢调用，可以给提供者设置模拟延迟后重启。
 
-message SayResponse {
-  string sentence = 1;
-}
-
-service ExampleService {
-  rpc Say(SayRequest) returns (SayResponse) {}
-}
+```sh
+DUBBO_REPLY_DELAY_MS=3000 pnpm --filter dubbo-node-example server
 ```
 
-这个文件声明了一个叫做 `ExampleService` 的服务，为这个服务定义了 `Say` 方法以及它的请求参数 `SayRequest` 和返回值 `SayResponse`。
+发送消息后，在等待期间点击 **Cancel**，客户端会通过 `AbortSignal` 取消调用。再次发送并等待截止时间，可观察超时错误。提供者将处理器的信号传给模拟任务，调用结束时可停止该任务。
 
-### 生成代码
+## 创建带类型的客户端
 
-创建 gen 目录，作为生成文件放置的目标目录
+[示例 Proto](https://github.com/apache/dubbo-js/blob/dubbo3/example/dubbo-web-example/src/util/proto/example.proto) 定义服务名称和消息结构，保持提供者和浏览器示例里的两份 Proto 一致。修改后，在仓库根目录为两端重新生成绑定。该步骤需要安装 `protoc`。
 
-```shell
-mkdir -p src/util/gen
+```sh
+pnpm --filter @apachedubbo/protoc-gen-apache-dubbo-es build
+pnpm --filter dubbo-web-example generate
+pnpm --filter dubbo-node-example generate
 ```
 
-运行以下命令，利用 `protoc-gen-es`、`protoc-gen-apache-dubbo-es` 等插件在 gen 目录下生成代码文件
+使用生成的描述符调用后端。下面的代码可以放在示例的 `src` 目录，由浏览器运行。
 
-```shell
-PATH=$PATH:$(pwd)/node_modules/.bin \
-  protoc -I src/util/proto \
-  --es_out src/util/gen \
-  --es_opt target=ts \
-  --apache-dubbo-es_out src/util/gen \
-  --apache-dubbo-es_opt target=ts \
-  example.proto
-```
-
-运行命令后，应该可以在目标目录中看到以下生成的文件:
-
-```
-├── src
-│   ├── util
-│   │   ├── gen
-│   │   │   ├── example_dubbo.ts
-│   │   │   └── example_pb.ts
-│   │   └── proto
-│   │       └── example.proto
-```
-
-### 创建 App
-
-需要先下载 `@apachedubbo/dubbo-web`
-
-```shell
-npm install @apachedubbo/dubbo-web
-```
-
-现在我们可以从包中导入服务并设置一个客户端。在 App.tsx 中添加以下内容：
-
-```typescript
-import { useState } from "react";
-import "./App.css";
-
+```ts
 import { createPromiseClient } from "@apachedubbo/dubbo";
 import { createDubboTransport } from "@apachedubbo/dubbo-web";
+import { ExampleService } from "./util/gen/example_dubbo.js";
 
-// Import service definition that you want to connect to.
-import { ExampleService } from "./util/gen/example_dubbo";
-
-// The transport defines what type of endpoint we're hitting.
-// In our example we'll be communicating with a Dubbo endpoint.
 const transport = createDubboTransport({
-  baseUrl: "http://localhost:8080",
+  baseUrl: new URL("/rpc", window.location.origin).href,
+  readMaxBytes: 64 * 1024,
+  writeMaxBytes: 64 * 1024,
 });
-
-// Here we make the client itself, combining the service
-// definition with the transport.
-const client = createPromiseClient(ExampleService, transport, { serviceGroup: 'dubbo', serviceVersion: '1.0.0' });
-
-function App() {
-  const [inputValue, setInputValue] = useState("");
-  const [messages, setMessages] = useState<
-    {
-      fromMe: boolean;
-      message: string;
-    }[]
-  >([]);
-  return (
-    <>
-      <ol>
-        {messages.map((msg, index) => (
-          <li key={index}>{`${msg.fromMe ? "ME:" : "Dubbo Server:"} ${msg.message}`}</li>
-        ))}
-      </ol>
-      <form
-        onSubmit={async (e) => {
-          e.preventDefault();
-          // Clear inputValue since the user has submitted.
-          setInputValue("");
-          // Store the inputValue in the chain of messages and
-          // mark this message as coming from "me"
-          setMessages((prev) => [
-            ...prev,
-            {
-              fromMe: true,
-              message: inputValue,
-            },
-          ]);
-          const response = await client.say({
-            sentence: inputValue,
-          });
-          setMessages((prev) => [
-            ...prev,
-            {
-              fromMe: false,
-              message: response.sentence,
-            },
-          ]);
-        }}
-      >
-        <input value={inputValue} onChange={(e) => setInputValue(e.target.value)} />
-        <button type="submit">Send</button>
-      </form>
-    </>
-  );
-}
-
-export default App;
-```
-
-执行以下命令，即可得到样例页面
-
-```shell
-npm run dev
-```
-
-### 启动 Server
-
-接下来我们需要启动 Server，可以使用 Java、Go、Node.js 等 Dubbo 支持的任一语言开发 Server。这里我们采用 Dubbo 服务嵌入的 Node.js 服务器，具体可参考 [Node.js 开发 Dubbo 后端服务](https://github.com/apache/dubbo-js/tree/dubbo3/example/dubbo-node-example) 中的操作步骤。
-
-不过需要注意，我们额外需要修改 Node.js 示例：引入 @fastify/cors 来解决前端请求的跨域问题
-
-```shell
-npm install @fastify/cors
-```
-
-需要在 server.ts 文件下修改
-
-```typescript
-...
-import cors from "@fastify/cors";
-
-...
-async function main() {
-  const server = fastify();
-  ...
-  await server.register(cors, {
-    origin: true,
-  });
-  ...
-  await server.listen({ host: "localhost", port: 8080 });
-  ...
-}
-
-void main();
-```
-
-最后，运行代码启动服务
-
-```shell
-npx tsx server.ts
-```
-
-## 无 IDL 模式
-
-在接下来的版本中，我们将继续提供无 IDL 模式的通信支持，这样就可以更方便的访问无 IDL 的后端服务。在这里，我们先快速的看一下无 IDL 模式的使用方式。
-
-同样需要先安装 `@apachedubbo/dubbo`、`@apachedubbo/dubbo-web`
-
-```shell
-npm install @apachedubbo/dubbo @apachedubbo/dubbo-web
-```
-
-现在就可以一个启动一个客户端，并发起调用了。App.tsx 中的代码与 IDL 模式基本一致，区别点在于以下内容：
-
-```typescript
-// ...
-// set backend server to connect
-const transport = createDubboTransport({
-  baseUrl: "http://localhost:8080",
+const client = createPromiseClient(ExampleService, transport, {
+  serviceGroup: "dubbo",
+  serviceVersion: "1.0.0",
 });
-// init client
-const client = createPromiseClient(transport);
-
-function App() {
-  // ...
-  // call remote Dubbo service
-  const response = await client.call(
-    "apache.dubbo.demo.example.v1.ExampleService",
-    "say",
-    {
-      sentence: inputValue,
-    });
-}
+const controller = new AbortController();
+const reply = await client.say(
+  { sentence: "Ada" },
+  { timeoutMs: 1500, signal: controller.signal },
+);
+console.log(reply.sentence);
 ```
 
-执行以下命令，即可得到样例页面
-
-```shell
-npm run dev
-```
+在界面的取消操作中调用 `controller.abort()`，捕获异常后可用 `DubboError.from(error)` 读取状态码。gRPC-Web 请求头、流式调用、反向代理和 CORS 配置见[浏览器传输与部署](../deployment/)。
