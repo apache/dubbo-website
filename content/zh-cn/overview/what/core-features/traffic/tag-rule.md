@@ -60,3 +60,50 @@ tags:
 | --- | --- | --- | --- |
 | key | string | The name of the key in the Dubbo url address. | Yes |
 | value | StringMatch (oneof) | The matching condition for the value in the Dubbo url address. | Yes |
+
+## dubbo.tag 中的多个标签（静态标签路由）
+
+前文描述的是 `动态规则打标`。Dubbo 同样支持在 provider 实例 URL 上通过 `dubbo.tag` 参数进行 `静态规则打标`。`dubbo.tag` 接受**以逗号分隔、有序**的标签值列表，请求携带的 `dubbo.tag` 只要出现在该列表的**任意位置**即视为命中。列表的顺序即为优先级——详见下文。
+
+### 声明多个标签
+
+`dubbo.tag` 是 provider 侧 URL 参数，逗号分隔列表中的每个值都是该实例可服务的标签。**列表顺序**才是用来表达优先级的。
+
+例如，一个服务 `tag1`、并希望在无更高优先级实例时也服务 `tag2`、`tag3` 的实例：
+
+```properties
+# provider 端配置
+dubbo.tag = tag1,tag2,tag3
+```
+
+上例中该实例可服务 `tag1`、`tag2`、`tag3`；`tag1` 排在最前，因此对该实例而言是最高优先级的标签。
+
+一种常见做法是：一个作为备份的实例，把自身主标签放在最前，再把它兜底的其他标签放在后面（位置靠后意味着优先级更低，只有没有更早声明该标签的实例时它才会承接）：
+
+```properties
+# 一个备份实例：主要服务 tagA，同时也兜底 tagB
+dubbo.tag = A,B
+```
+
+### 匹配顺序
+
+当请求携带 `dubbo.tag=X` 时，路由器将 `X` 与每个 provider 的有序 `dubbo.tag` 列表进行匹配，并按 `X` 被声明的**位置**对命中结果分组。列表顺序即为优先级：位置越靠前（越小），优先级越高。
+
+1. **最早位置的一档胜出**：在所有声明了 `X` 的 provider 中，把 `X` 声明在**最早（最小）位置**的那一组构成最高优先级的一档，**仅返回这一档**；把 `X` 声明在更靠后位置的 provider 只有在更早的位置都没有命中实例时才会被使用。各档之间不会合并。
+2. **未命中 → 无标签兜底**：如果没有任何 provider 在任意位置声明了 `X`，且未开启 `dubbo.force.tag`，则回落到没有声明任何 `dubbo.tag` 的 provider。
+
+例如，给定：
+
+| 实例 | dubbo.tag |
+| --- | --- |
+| A | tagA,tagB |
+| B | tagB |
+
+请求 `dubbo.tag=tagB` 同时命中两个实例，但实例 B 把 `tagB` 声明在位置 0，实例 A 声明在位置 1。位置 0 的一档 `{B}` 非空，因此胜出，实例 A 被排除。请求 `dubbo.tag=tagA` 只命中实例 A（位置 0），因此返回实例 A。
+
+### 优先级与约束
+
+- `dubbo.force.tag=true`（强制标签）关闭无标签回落：当没有任何 provider 在任意位置声明请求 tag 时，直接返回无可用 provider。
+- `dubbo.tag` 中的多个标签在**静态标签路由**下生效。当已启用的动态标签规则（`TagRouterRule`）匹配到请求 tag 时，动态规则优先；对于动态规则未定义的 tag，仍会对有序 `dubbo.tag` 列表进行计算。
+- `dubbo.tag` 是 provider 侧属性，消费端 reference 上配置的同名参数不会覆盖 provider 声明的值。
+- 请求 tag 与列表中的值进行精确匹配。
