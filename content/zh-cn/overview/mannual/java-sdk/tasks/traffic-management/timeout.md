@@ -12,8 +12,7 @@ weight: 2
 Dubbo 提供动态调整服务超时时间的能力，在无需重启应用的情况下调整服务的超时时间，这对于临时解决一些服务上下游依赖不稳定而导致的调用失败问题非常有效。
 
 ## 开始之前
-* `部署 Shop 商城项目`
-* 部署并打开 `Dubbo Admin`
+* [部署 Shop 商城项目与 Dubbo Admin](/zh-cn/overview/mannual/admin/quickstart/)
 
 ## 任务详情
 
@@ -36,11 +35,11 @@ Dubbo 提供动态调整服务超时时间的能力，在无需重启应用的�
 ![timeout3.png](/imgs/v3/tasks/timeout/timeout3.png)
 
 #### 操作步骤
-1. 打开 Dubbo Admin 控制台
-2. 在左侧导航栏选择【服务治理】>【动态配置】
-3. 点击 "创建"，输入服务 `org.apache.dubbo.samples.UserService` 和新的超时时间如 `2000` 即可。
+1. 打开 Dubbo Admin 控制台；
+2. 在左侧导航栏选择【资源详情】>【服务】，进入 `org.apache.dubbo.samples.UserService` 的【场景配置】>【超时时间】；
+3. 将超时时间调整为 `2000` 并保存（详见 [服务 - 超时时间](/zh-cn/overview/mannual/admin/tutorial/service/#超时时间)）。
 
-![Admin 超时时间设置截图](/imgs/v3/tasks/timeout/timeout_admin.png)
+<img style="display:block;max-width:min(800px, 100%);height:auto;margin:12px 0;" alt="Admin 超时时间设置截图" src="/imgs/v3/reference/admin/console-new/service/service-timeout.png"/>
 
 保存后，再次点击 `Timeout Login`，此时在经过短暂的等待后系统可以正常登录。
 

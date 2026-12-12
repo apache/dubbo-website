@@ -20,8 +20,7 @@ Dubbo 提供了基于权重的负载均衡算法，可以实现按比例的流�
 
 ## 开始之前
 
-* `部署 Shop 商城项目`
-* 部署并打开 `Dubbo Admin`
+* [部署 Shop 商城项目与 Dubbo Admin](/zh-cn/overview/mannual/admin/quickstart/)
 
 ## 任务详情
 
@@ -39,11 +38,11 @@ Dubbo 提供了基于权重的负载均衡算法，可以实现按比例的流�
 接下来，我们就开始调整订单服务访问 v1 和 v2 的流量比例，订单创建服务由 `org.apache.dubbo.samples.OrderService` 接口提供，接下来通过动态规则调整新版本 `OrderService` 实例的权重值。
 
 #### 操作步骤
-1. 打开 Dubbo Admin 控制台
-2. 在左侧导航栏选择【服务治理】>【动态配置】
-3. 点击 "创建"，输入要调整的 `org.apache.dubbo.samples.OrderService` 、目标实例匹配条件和权重值。
+1. 打开 Dubbo Admin 控制台；
+2. 在左侧导航栏选择【资源详情】>【应用】，进入 `shop-order` 的【场景配置】>【流量权重】；
+3. 添加权重配置，将 `orderVersion=v2` 的实例权重调整为 `25` 并保存（详见 [应用 - 流量权重](/zh-cn/overview/mannual/admin/tutorial/application/#流量权重)）。
 
-![Admin 权重比例设置截图](/imgs/v3/tasks/weight/weight_admin.png)
+<img style="display:block;max-width:min(800px, 100%);height:auto;margin:12px 0;" alt="Admin 权重比例设置截图" src="/imgs/v3/reference/admin/console-new/application/application-traffic-weight.png"/>
 
 再次疯狂点击 "Buy Now" 尝试多次创建订单，现在大概只有 20% 的机会看到 v2 版本的订单详情信息
 
@@ -51,14 +50,14 @@ Dubbo 提供了基于权重的负载均衡算法，可以实现按比例的流�
 
 #### 规则详解
 
-**规则 key** ：`org.apache.dubbo.samples.UserService`
+**规则 key** ：`shop-order`
 
 **规则体**
 
 ```yaml
 configVersion: v3.0
-scope: service
-key: org.apache.dubbo.samples.OrderService
+scope: application
+key: shop-order
 configs:
   - side: provider
     match:
@@ -67,7 +66,7 @@ configs:
           value:
             exact: v2
     parameters:
-      weight: 25
+      weight: "25"
 ```
 
 以下匹配条件表示权重规则对所有带有 `orderVersion=v2` 标签的实例生效（Order 服务的所有 v2 版本都已经带有这个标签）。

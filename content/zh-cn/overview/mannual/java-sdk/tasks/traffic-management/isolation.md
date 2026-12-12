@@ -21,8 +21,7 @@ weight: 5
 
 ## 开始之前
 
-* `部署 Shop 商城项目`
-* 部署并打开 `Dubbo Admin`
+* [部署 Shop 商城项目与 Dubbo Admin](/zh-cn/overview/mannual/admin/quickstart/)
 
 ## 任务详情
 
@@ -69,11 +68,11 @@ DUBBO_ENV_KEYS = "DUBBO_TAG1, DUBBO_TAG2"
 
 #### 操作步骤
 
-1. 打开 Dubbo Admin 控制台
-2. 在左侧导航栏选择【服务治理】>【标签路由】
-3. 点击 "创建"，输入 `shop-detail` 和流量隔离条件保存即可；重复为 `shop-comment`、`shop-order` 创建相同的隔离规则。
+1. 打开 Dubbo Admin 控制台；
+2. 在左侧导航栏选择【资源详情】>【应用】，分别进入 `shop-user`、`shop-detail`、`shop-comment`、`shop-order` 的【场景配置】>【灰度隔离】；
+3. 点击「添加灰度环境」，将 `env=gray` 的实例划入 `gray` 灰度环境并保存（详见 [应用 - 灰度隔离](/zh-cn/overview/mannual/admin/tutorial/application/#灰度隔离)）。
 
-![Admin 灰度隔离环境设置截图](/imgs/v3/tasks/gray/gray_admin.png)
+<img style="display:block;max-width:min(800px, 100%);height:auto;margin:12px 0;" alt="Admin 灰度隔离环境设置截图" src="/imgs/v3/reference/admin/console-new/application/application-traffic-gray.png"/>
 
 以上规则为每个应用隔离出了一套独立的灰度环境，所有带有 `env=gray` 的标签都属于灰度环境。等待一小会确保规则下发完成，接下来就可以验证灰度流量在隔离环境中运行。
 
