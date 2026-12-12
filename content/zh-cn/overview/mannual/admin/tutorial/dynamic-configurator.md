@@ -32,12 +32,16 @@ configs:
 
 以下是使用Dubbo Admin前端的操作过程：
 1.  在流量管控这个一级菜单中选择“动态配置”，点击“新增动态配置”
-  ![dynamic-configurator-list](/imgs/v3/reference/admin/console-new/dynamic-configurator/dynamic-configurator-list.png)
+  <img style="display:block;max-width:min(800px, 100%);height:auto;margin:12px 0;" alt="dynamic-configurator-list" src="/imgs/v3/reference/admin/console-new/dynamic-configurator/dynamic-configurator-list.png"/>
 2. 对表单进行操作，填写好规则的基本信息与配置项
-  ![dynamic-configurator-form](/imgs/v3/reference/admin/console-new/dynamic-configurator/dynamic-configurator-form.png)
+  <img style="display:block;max-width:min(800px, 100%);height:auto;margin:12px 0;" alt="dynamic-configurator-form" src="/imgs/v3/reference/admin/console-new/dynamic-configurator/dynamic-configurator-form.png"/>
 3.  点击保存后，可以验证这个规则是否下发成功
 4.  新增的规则，可以在列表中看到，并可以对它进行查看/修改/删除操作
 
 ## 删除动态配置规则
 返回规则列表，在列表中找到要删除的指定规则，点击规则，删除即可：
-![delte](/imgs/v3/reference/admin/console-new/dynamic-configurator/delete.png)
+<img style="display:block;max-width:min(800px, 100%);height:auto;margin:12px 0;" alt="delte" src="/imgs/v3/reference/admin/console-new/dynamic-configurator/delete.png"/>
+
+## 历史版本与回滚
+动态配置规则同样支持版本历史管理：可在历史记录中对比不同版本的 YAML 差异，并填写回滚原因回滚到指定历史版本。
+<img style="display:block;max-width:min(800px, 100%);height:auto;margin:12px 0;" alt="rule-history" src="/imgs/v3/reference/admin/console-new/rule-version/rule-history.png"/>
