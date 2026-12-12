@@ -2,111 +2,81 @@
 aliases:
     - /zh/docs3-v2/java-sdk/advanced-features-and-usage/observability/
     - /zh-cn/docs3-v2/java-sdk/advanced-features-and-usage/observability/
-description: 可观测性
+description: 使用 Dubbo Admin 控制台可视化观测与治理集群
 linkTitle: 控制台
-title: 可观测性
+title: 控制台
 type: docs
 weight: 1
 ---
 
-管理 Dubbo 最直接的方式就是通过 Dubbo 控制面（即 dubbo-control-plane）提供的可视化界面，之前我们在`【快速开始 - 部署 Dubbo 应用】`一文的最后，也有用到它查看服务启动后的状态。
+管理与观测 Dubbo 微服务集群最直接的方式是通过 **Dubbo Admin** 提供的可视化控制台。
 
-**`dubbo-control-plane` 支持可视化的展示、监控集群状态，还支持实时下发流量管控规则。**
+**Dubbo Admin 支持多注册中心接入，提供集群资源观测、服务在线调试、监控指标 / 链路追踪 / 日志可视化，以及实时下发与回滚流量管控规则。**
 
-## 安装控制台
-为了体验效果，我们首先需要安装 dubbo-control-plane，以下是在 Linux 环境下安装 dubbo-control-plane 的具体步骤：
-1. 下载 & 解压
-    ```shell
-    curl -L https://dubbo.apache.org/releases/downloadDubbo.sh | sh -
+<img style="display:block;max-width:min(800px, 100%);height:auto;margin:12px 0;" alt="admin-overview" src="/imgs/v3/reference/admin/console-new/overview.png"/>
 
-    cd dubbo-$version
-    export PATH=$PWD/bin:$PATH
-    ```
-2. 安装
-    ```shell
-    dubbo-cp run --mode universal --config conf/dubbo.yml
-    ```
-    注意，`conf/dubbo.yml` 配置需要按需调整，指向你要连接的注册中心等后台服务，具体请查看 dubbo-control-plane 架构中依赖的后台服务。
-3. 访问 `http://xxx` 即可打开控制台页面。
-    `页面截图`
+## 安装与配置
 
-{{% alert title="注意" color="info" %}}
-* 请查看文档了解 dubbo-control-plane 详细安装步骤，包括多个平台的安装方法与配置指导。
-* 对于 Kubernetes 环境下的 Dubbo 服务开发（包括 dubbo-control-plane 安装），我们有专门的章节说明，对于 Kubernetes 环境下的开发者可以去参考。
-{{% /alert %}}
+- 如需在 Kubernetes 集群中快速部署 Dubbo Admin 与示例商城集群，请参考 [安装 Admin 并开始使用](/zh-cn/overview/mannual/admin/quickstart/)。
+- 如需配置多注册中心（Nacos / Zookeeper）、Kubernetes 运行引擎、认证鉴权（账号密码 / GitHub / OIDC）以及监控、链路追踪和日志看板，请参考 [配置说明](/zh-cn/overview/mannual/admin/configuration/)。
 
-## 功能介绍
-Admin 控制台提供了从开发、测试到流量治理等不同层面的丰富功能，功能总体上可分为以下几类：
-* 服务状态与依赖关系查询
-* 服务在线测试与文档管理
-* 集群状态监控
-* 实例诊断
-* 流量管控
+## 核心功能介绍
 
-### 服务状态与依赖关系查询
-服务状态查询以接口为维度展示 dubbo 集群信息，包含服务提供者、消费者信息和服务的元数据等。元数据包含了服务定义、方法名和参数列表等信息。Admin 支持最新版本 dubbo3 所提供的应用级发现模型，以统一的页面交互展示了应用级&接口级地址信息，并以特殊的标记对记录进行区分。
+Dubbo Admin 控制台主要涵盖以下四类能力：
 
-#### 基于服务名查询
-![img](/imgs/v3/tasks/observability/admin/1-search-by-service.png)
+- 资源管理与依赖拓扑（应用、实例、服务与生命周期事件）
+- 服务在线调试（泛化调用与 Triple IDL 反射调用）
+- 统一可观测性（监控指标、链路追踪与日志检索）
+- 流量管控与版本历史（场景配置、原子路由规则与一键回滚）
 
-#### 基于应用名查询
-![img](/imgs/v3/tasks/observability/admin/1-search-by-appname.png)
+### 资源管理与依赖拓扑
 
-#### 基于实例地址查询
-![img](/imgs/v3/tasks/observability/admin/1-search-by-ip.png)
+控制台围绕 **应用（Application）**、**实例（Instance）**、**服务（Service）** 三个核心维度组织集群数据，融合展示注册中心元数据与 Kubernetes 运行态状态：
 
-#### 服务实例详情
-![img](/imgs/v3/tasks/observability/admin/1-service-detail.png)
+- 支持按应用、实例 IP、服务名快速检索集群资源，查看部署分布与调用参数；
+- 提供应用级与服务级调用拓扑图，直观梳理上下游依赖关系；
+- 提供统一事件时间线，聚合展示 Kubernetes Pod 事件与注册中心实例/订阅变更事件。
 
-### 服务在线测试与文档管理
-#### 服务测试
-服务测试相，主要用于模拟服务消费方，验证 Dubbo 服务的使用方式与正确性。
+<img style="display:block;max-width:min(800px, 100%);height:auto;margin:12px 0;" alt="application-topology" src="/imgs/v3/reference/admin/console-new/application/application-topology.png"/>
 
-![img](/imgs/v3/tasks/observability/admin/2-service-test2.png)
+更多使用细节请参考 [应用](/zh-cn/overview/mannual/admin/tutorial/application/)、[实例](/zh-cn/overview/mannual/admin/tutorial/instance/) 和 [服务](/zh-cn/overview/mannual/admin/tutorial/service/) 使用教程。
 
-![img](/imgs/v3/tasks/observability/admin/2-service-test.png)
+### 服务在线调试
 
-#### 服务 Mock
-服务Mock通过无代码嵌入的方式将Consumer对Provider的请求进行拦截，动态的对Consumer的请求进行放行或返回用户自定义的Mock数据。从而解决在前期开发过程中，Consumer所依赖的Provider未准备就绪时，造成Consumer开发方的阻塞问题。
-只需要以下两步，即可享受服务Mock功能带来的便捷：
+在服务详情的「调试」Tab 中，开发者无需编写客户端代码即可直接验证服务端接口：
 
-第一步：
-Consumer应用引入服务Mock依赖，添加JVM启动参数-Denable.dubbo.admin.mock=true开启服务Mock功能。
-```xml
-<denpendency>
-  <groupId>org.apache.dubbo.extensions</groupId>
-  <artifactId>dubbo-mock-admin</artifactId>
-  <version>${version}</version>
-</denpendency>
-```
+- 左侧自动列出当前服务的全部方法与参数个数，支持关键字过滤；
+- 自动解析入参 / 出参类型结构，填写 JSON 请求参数即可发起 Dubbo 泛化调用或基于反射的 Triple IDL 一元调用，实时查看响应结果。
 
-第二步：在Dubbo Admin中配置对应的Mock数据。
+<img style="display:block;max-width:min(800px, 100%);height:auto;margin:12px 0;" alt="service-debug" src="/imgs/v3/reference/admin/console-new/service/service-debug.png"/>
 
-![img](/imgs/v3/tasks/observability/admin/2-service-mock.png)
+### 监控指标、链路追踪与日志
 
-#### 服务文档管理
-Admin 提供的接口文档，相当于 swagger 对于 RESTful 风格的 Web 服务的作用。使用该功能可以有效的管理 Dubbo 接口文档。
+Dubbo Admin 以可插拔方式集成 Prometheus、Grafana、OpenTelemetry Collector、Jaeger 以及 Loki / Elasticsearch，在应用、实例、服务维度提供开箱即用的可观测看板：
 
-![img](/imgs/v3/tasks/observability/admin/2-service-doc.png)
+- **监控指标（Metrics）**：按应用 / 实例 / 服务聚合展示 QPS、响应耗时（RT）、成功率等核心指标；
 
-### 集群状态监控
-#### 首页大盘
-TBD
+<img style="display:block;max-width:min(800px, 100%);height:auto;margin:12px 0;" alt="application-metric" src="/imgs/v3/reference/admin/console-new/application/application-metric.png"/>
 
-#### Grafana
-![img](/imgs/v3/tasks/observability/admin/3-grafana.png)
+- **链路追踪（Trace）**：筛选并下钻查看分布式调用链与各 Span 耗时分布；
 
-#### Tracing
-![img](/imgs/v3/tasks/observability/admin/3-tracing-zipkin.png)
+<img style="display:block;max-width:min(800px, 100%);height:auto;margin:12px 0;" alt="application-trace" src="/imgs/v3/reference/admin/console-new/application/application-trace.png"/>
 
-### 流量管控
-Admin 提供了四种路由规则的可视化管理支持，分别是条件路由规则、标签路由规则、动态配置规则、脚本路由规则，所提供的功能可以轻松实现黑白名单、灰度环境隔离、多套测试环境、金丝雀发布等服务治理诉求。接下来以条件路由为例，可以可视化的创建条件路由规则。
+- **日志（Log）**：展示应用与实例维度日志，支持按 Trace ID 反查整条调用链的关联日志。
 
-#### 条件路由
+<img style="display:block;max-width:min(800px, 100%);height:auto;margin:12px 0;" alt="application-log" src="/imgs/v3/reference/admin/console-new/application/application-log.png"/>
 
-条件路由可以编写一些自定义路由规则实现服务治理的需求比如同区域优先、参数路由、黑白名单、读写分离等。路由规则在发起一次RPC调用前起到过滤目标服务器地址的作用，过滤后的地址列表，将作为消费端最终发起RPC调用的备选地址。
+详细部署与看板配置方式请参考 [配置说明](/zh-cn/overview/mannual/admin/configuration/#可观测性配置监控链路追踪日志)。
 
-![img](/imgs/v3/tasks/observability/admin/4-traffic-management.png)
+### 流量管控与版本历史
 
-请参考 [流量管控任务](../../traffic-management/) 中关于如何进行路由规则配置的更多详细描述。
+Dubbo Admin 同时提供**场景化配置**（访问日志、流量权重、灰度隔离、超时时间、重试次数、同区域优先、参数路由、实例流量禁用）与**原子规则管理**（[条件路由](/zh-cn/overview/mannual/admin/tutorial/condition-rule/)、[标签路由](/zh-cn/overview/mannual/admin/tutorial/tag-rule/)、[动态配置](/zh-cn/overview/mannual/admin/tutorial/dynamic-configurator/)、[亲和路由](/zh-cn/overview/mannual/admin/tutorial/affinity-rule/)、[脚本路由](/zh-cn/overview/mannual/admin/tutorial/script-rule/)）：
 
+- 支持表单视图与 YAML 视图双向联动编辑；
+- 支持记录规则变更历史、查看版本 Diff 及一键回滚到历史版本。
+
+<img style="display:block;max-width:min(800px, 100%);height:auto;margin:12px 0;" alt="condition-rule-form" src="/imgs/v3/reference/admin/console-new/condition-rule/condition-rule-form.png"/>
+
+<img style="display:block;max-width:min(800px, 100%);height:auto;margin:12px 0;" alt="rule-history" src="/imgs/v3/reference/admin/console-new/rule-version/rule-history.png"/>
+
+更多流量治理实战场景请参考 [流量管控任务](../../traffic-management/) 与 [Admin 使用教程](/zh-cn/overview/mannual/admin/tutorial/)。

@@ -257,9 +257,9 @@ spec:
 如果您有不同的实例环境保存机制，可以通过扩展 `InfraAdapter 扩展点` 来自定义自己的标签加载方式。如果您的应用是部署在 Kubernetes 环境下，并且已经接入了服务网格体系，则也可以使用标准 deployment 标签的方式打标，具体请跟随 [服务网格任务示例](/zh-cn/overview/mannual/java-sdk/tasks/mesh/) 学习。
 
 ## 如何配置流量规则
-Dubbo 提供了控制台 Dubbo Admin，帮助您可视化的下发流量管控规则，并实时监控规则生效情况。
+Dubbo 提供了控制台 [Dubbo Admin](/zh-cn/overview/mannual/admin/)，帮助您可视化的下发流量管控规则，并实时监控规则生效情况。
 
-![Admin](/imgs/v3/what/admin.png)
+<img style="display:block;max-width:min(800px, 100%);height:auto;margin:12px 0;" alt="Admin" src="/imgs/v3/reference/admin/console-new/overview.png"/>
 
 Dubbo 还提供了 `dubboctl` 命令行工具，需要有 Dubbo Admin 提前部署就绪，因为 dubboctl 是通过与 Admin 进行 http 通信完成规则下发的。
 

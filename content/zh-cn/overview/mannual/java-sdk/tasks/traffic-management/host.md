@@ -15,8 +15,7 @@ weight: 9
 
 ## 开始之前
 
-* `部署 Shop 商城项目`
-* 部署并打开 `Dubbo Admin`
+* [部署 Shop 商城项目与 Dubbo Admin](/zh-cn/overview/mannual/admin/quickstart/)
 
 ## 任务详情
 
@@ -36,11 +35,13 @@ $ kubectl get pods -n dubbo-demo
 为 `org.apache.dubbo.samples.UserService` 服务的 `getInfo` 方法调用设置条件路由规则，所有这个方法的调用全部转发到一台指定机器。
 
 #### 操作步骤
-1. 打开 Dubbo Admin 控制台
-2. 在左侧导航栏选择【服务治理】>【条件路由】
-3. 点击 "创建"，输入服务 `org.apache.dubbo.samples.UserService` 。
+1. 打开 Dubbo Admin 控制台；
+2. 在左侧导航栏选择【流量管控】>【条件路由】；
+3. 点击「新增条件路由规则」，选择服务粒度并输入 `org.apache.dubbo.samples.UserService`，在表单中配置请求匹配与路由分发条件后保存（详见 [条件路由](/zh-cn/overview/mannual/admin/tutorial/condition-rule/)）。
 
-![Admin 指定机器导流配置截图](/imgs/v3/tasks/host/host_admin.png)
+<img style="display:block;max-width:min(800px, 100%);height:auto;margin:12px 0;" alt="Admin 指定机器导流基础信息截图" src="/imgs/v3/reference/admin/console-new/condition-rule/host-routing-meta.png"/>
+
+<img style="display:block;max-width:min(800px, 100%);height:auto;margin:12px 0;" alt="Admin 指定机器导流路由规则截图" src="/imgs/v3/reference/admin/console-new/condition-rule/host-routing.png"/>
 
 打开机器日志，刷新页面多触发机器用户详情服务调用，可以看到只有规则中指定的实例中在持续刷新以下日志：
 ```text
