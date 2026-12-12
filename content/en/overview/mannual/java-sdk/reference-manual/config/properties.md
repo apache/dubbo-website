@@ -69,12 +69,12 @@ weight: 6
 | CLUSTER_DOMAIN |  | Specifies the cluster name for Kubernetes Service scenarios, default is `default`. |
 | DUBBO_IP_TO_REGISTRY | DUBBO_IP_TO_REGISTRY=30.123.45.187 | Specifies the IP address to register in the registry URL. |
 | DUBBO_PORT_TO_REGISTRY | DUBBO_PORT_TO_REGISTRY=20880 | Specifies the port number to register in the registry URL. |
-| DUBBO_{PROTOCOL}_PORT_TO_REGISTRY | DUBBO_DUBBO_IP_TO_REGISTRY=30.123.45.187<br/><br/>DUBBO_TRI_IP_TO_REGISTRY=30.123.45.187 | Specifies the IP address to register in the registry URL, and can specify different IPs for different protocols. |
-| DUBBO_{PROTOCOL}_PORT_TO_REGISTRY | DUBBO_DUBBO_PORT_TO_REGISTRY=20880<br/><br/>DUBBO_TRI_PORT_TO_REGISTRY=50051 | Specifies the port number to register in the registry URL, and can specify different ports for different protocols. |
+| {PROTOCOL}_DUBBO_IP_TO_REGISTRY | DUBBO_DUBBO_IP_TO_REGISTRY=30.123.45.187<br/><br/>TRI_DUBBO_IP_TO_REGISTRY=30.123.45.187 | Specifies the IP address to register in the registry URL, and can specify different IPs for different protocols. |
+| {PROTOCOL}_DUBBO_PORT_TO_REGISTRY | DUBBO_DUBBO_PORT_TO_REGISTRY=20880<br/><br/>TRI_DUBBO_PORT_TO_REGISTRY=50051 | Specifies the port number to register in the registry URL, and can specify different ports for different protocols. |
 | DUBBO_IP_TO_BIND | DUBBO_IP_TO_BIND=30.123.45.187 | Specifies the IP address for TCP binding. |
 | DUBBO_PORT_TO_BIND | DUBBO_PORT_TO_BIND=20880 | Specifies the port for TCP binding. |
-| DUBBO_{PROTOCOL}_IP_TO_BIND | DUBBO_DUBBO_IP_TO_BIND=30.123.45.187<br/><br/>DUBBO_TRI_IP_TO_BIND=30.123.45.187 | Specifies the IP address for TCP binding, and can specify different IPs for different protocols. |
-| DUBBO_{PROTOCOL}_PORT_TO_BIND | DUBBO_DUBBO_PORT_TO_BIND=20880<br/><br/>DUBBO_TRI_PORT_TO_BIND=50051 | Specifies the port for TCP binding, and can specify different ports for different protocols. |
+| {PROTOCOL}_DUBBO_IP_TO_BIND | DUBBO_DUBBO_IP_TO_BIND=30.123.45.187<br/><br/>TRI_DUBBO_IP_TO_BIND=30.123.45.187 | Specifies the IP address for TCP binding, and can specify different IPs for different protocols. |
+| {PROTOCOL}_DUBBO_PORT_TO_BIND | DUBBO_DUBBO_PORT_TO_BIND=20880<br/><br/>TRI_DUBBO_PORT_TO_BIND=50051 | Specifies the port for TCP binding, and can specify different ports for different protocols. |
 | dubbo.properties.file | dubbo.properties.file=foo.properties | Specifies the properties configuration file path, which can be an absolute or classpath-relative path. Default value is `dubbo.properties`. |
 | dubbo.migration.file | dubbo.migration.file=dubbo-migration.yaml | Specifies the migration rule file path for application-level address discovery, which can be an absolute or classpath-relative path. Default value is `dubbo-migration.yaml`. |
 
