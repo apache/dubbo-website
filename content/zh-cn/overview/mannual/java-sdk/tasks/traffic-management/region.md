@@ -17,8 +17,7 @@ weight: 4
 
 ## 开始之前
 
-* `部署 Shop 商城项目`
-* 部署并打开 `Dubbo Admin`
+* [部署 Shop 商城项目与 Dubbo Admin](/zh-cn/overview/mannual/admin/quickstart/)
 
 ## 任务详情
 
@@ -42,11 +41,11 @@ Detail 应用和 Comment 应用都有双区域部署，其中 Detail v1 与 Comm
 * `beijing` 区域的 Detail 服务调用同区域的 Comment 服务，即 description v2 与 comment v2 始终组合展示
 
 #### 操作步骤
-1. 登录 Dubbo Admin 控制台
-2. 在左侧导航栏选择【服务治理】 > 【条件路由】。
-3. 点击 "创建" 按钮，填入要启用同区域优先的服务如 `org.apache.dubbo.samples.CommentService` 与 `区域标识` 如 `region` 即可。
+1. 登录 Dubbo Admin 控制台；
+2. 在左侧导航栏选择【资源详情】>【服务】，进入 `org.apache.dubbo.samples.CommentService` 的【场景配置】>【同区域优先】；
+3. 一键开启同区域优先并保存（详见 [服务 - 同区域优先](/zh-cn/overview/mannual/admin/tutorial/service/#同区域优先)）。
 
-![Admin 同区域优先设置截图](/imgs/v3/tasks/region/region_admin.png)
+<img style="display:block;max-width:min(800px, 100%);height:auto;margin:12px 0;" alt="Admin 同区域优先设置截图" src="/imgs/v3/reference/admin/console-new/service/same-region-first.png"/>
 
 同区域优先开启后，此时再尝试刷新商品详情页面，可以看到 description 与 comment 始终保持 v1 或 v2 的同步。
 

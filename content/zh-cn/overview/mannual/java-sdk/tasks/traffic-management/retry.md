@@ -14,8 +14,7 @@ weight: 2
 在服务初次调用失败后，通过重试能有效的提升总体调用成功率。但也要注意重试可能带来的响应时间增长，系统负载升高等，另外，重试一般适用于只读服务，或者具有幂等性保证的写服务。
 
 ## 开始之前
-* `部署 Shop 商城项目`
-* 部署并打开 `Dubbo Admin`
+* [部署 Shop 商城项目与 Dubbo Admin](/zh-cn/overview/mannual/admin/quickstart/)
 
 ## 任务详情
 
@@ -39,11 +38,11 @@ weight: 2
 ![retry3.png](/imgs/v3/tasks/retry/retry3.png)
 
 #### 操作步骤
-1. 打开 Dubbo Admin 控制台
-2. 在左侧导航栏选择【服务治理】>【动态配置】
-3. 点击 "创建"，输入服务 `org.apache.dubbo.samples.UserService` 和失败重试次数如 `4` 即可。
+1. 打开 Dubbo Admin 控制台；
+2. 在左侧导航栏选择【资源详情】>【服务】，进入 `org.apache.dubbo.samples.UserService` 的【场景配置】>【重试次数】；
+3. 将重试次数设置为 `5`（或所需次数）并保存（详见 [服务 - 重试次数](/zh-cn/overview/mannual/admin/tutorial/service/#重试次数)）。
 
-![Admin 重试次数设置截图](/imgs/v3/tasks/retry/retry_admin.png)
+<img style="display:block;max-width:min(800px, 100%);height:auto;margin:12px 0;" alt="Admin 重试次数设置截图" src="/imgs/v3/reference/admin/console-new/service/service-retry.png"/>
 
 保存后，尝试多次刷新页面，发现用户详情数据总是能正常显示，虽然有时由于重试的缘故加载时间会明显变长。
 
