@@ -78,3 +78,5 @@ console.log(reply.sentence);
 ```
 
 Call `controller.abort()` from the UI cancellation action and catch errors with `DubboError.from(error)` to inspect their status code. Use [Browser Transport and Deployment](../deployment/) for gRPC-Web request headers, streaming, reverse proxies, and CORS.
+
+You can also [switch between JSON and Protobuf](../deployment/#content-type) for one unary call and inspect both requests in the Network panel.

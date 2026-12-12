@@ -9,6 +9,8 @@ type: docs
 weight: 1
 ---
 
+On the 3.3 development branch, configure [Triple message formats and interoperability](../content-type/) per service and method.
+
 **Unlike the official Google gRPC implementation, the Dubbo implementation of the triple protocol offers better usability (not bound to Protobuf), allowing you to define services directly using `Java interfaces`. For users looking for smooth upgrades, having no multi-language business, or unfamiliar with Protobuf, the `Java interface` method is the simplest way to use triple.**
 
 Below is a basic example of developing a Dubbo service using the `Java interface`, which uses triple protocol communication. You can view the [full code for this example](https://github.com/apache/dubbo-samples/tree/master/1-basic/dubbo-samples-api).
@@ -145,5 +147,4 @@ While the Protobuf model does have some performance advantages, usability and co
 Since gRPC only supports the protobuf model, the `interface + triple` model introduced in this article cannot interoperate with the official native gRPC protocol from Google.
 
 ### Frontend Traffic Access
-For HTTP traffic from the frontend (such as browsers or web applications), to access triple through the gateway, it must use the built-in `application/json` mode to initiate the call. For details, please refer to [【Usage Tutorial - HTTP Gateway Access】](/en/overview/mannual/java-sdk/tasks/gateway/triple/)。
-
+Browsers can use `application/json` through an [HTTP gateway](/en/overview/mannual/java-sdk/tasks/gateway/triple/) for unary Java methods. Follow the provider's path and argument mapping. For overloads that require Java types, let the gateway call the service with [Triple Wrapper](../content-type/). Typed [Web SDK clients](../../../../../web-sdk/quick-start/) require Protobuf IDL.
