@@ -9,6 +9,8 @@ type: docs
 weight: 1
 ---
 
+Builds of the 3.3 development branch with the corresponding commands can inspect [RPC and discovery diagnostics](../../../tasks/observability/rpc-diagnostics/) locally. Applications with native Istio integration can also inspect [xDS state](../../../tasks/mesh/xds-operations/).
+
 
 ## How to Use
 QoS provides some startup parameters for configuration, mainly including:

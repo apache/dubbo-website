@@ -145,3 +145,7 @@ Set `VITE_DUBBO_PROTOCOL=grpc-web` when starting Vite to call the same service w
 The observability example configures a Prometheus reader on each side and serves provider and consumer metrics at `9464/metrics` and `9465/metrics`, respectively. [Observability example](https://github.com/apache/dubbo-js/tree/dubbo3/example/dubbo-observable-example)
 
 Next, [discover addresses and configure load balancing](../service-discovery/), [connect to Dubbo Java 3.3](../java-interop/), or [configure Service and Reference policies](../rpc-policy/).
+
+## Try other encodings
+
+Restart the sample provider with `DUBBO_TRIPLE_MEDIA=1`. Follow the [message format guide](../content-type/) to send framed JSON and bare Protobuf requests.

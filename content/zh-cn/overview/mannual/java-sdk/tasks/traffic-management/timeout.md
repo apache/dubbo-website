@@ -70,3 +70,5 @@ parameters:
 
 ## 清理
 为了不影响其他任务效果，通过 Admin 删除或者禁用刚刚配置的超时规则。
+
+若超时异常晚于预期，参见[区分定时器触发、回调等待和服务端耗时](../../observability/rpc-diagnostics/)。

@@ -9,6 +9,8 @@ type: docs
 weight: 1
 ---
 
+使用 3.3 开发分支时，可按服务和方法配置[Triple 消息格式与跨语言互通](../content-type/)。
+
 **不同于谷歌官方 gRPC 实现，Dubbo 实现的 triple 协议易用性更好（不绑定 Protobuf），你可以继续使用 `Java 接口` 直接定义服务。对于期望平滑升级、没有多语言业务或者不熟悉 Protobuf 的用户而言，`Java 接口`方式是最简单的使用 triple 的方式。**
 
 以下是一个使用`Java 接口`开发 Dubbo 服务的基本示例，示例使用 triple 协议通信，可在此查看 [本示例的完整代码](https://github.com/apache/dubbo-samples/tree/master/1-basic/dubbo-samples-api)。
@@ -145,4 +147,4 @@ Protobuf 模式固然有一定的性能优势，但易用性与使用成本也�
 由于 gRPC 仅支持 protobuf 模式，因此本文介绍的 `接口+triple` 的模式无法与谷歌官方原生的 gRPC 协议互调。
 
 ### 前端流量接入
-对于来自前端的 HTTP 流量（比如浏览器或 web 应用），要想通过网关接入 triple，就要走 triple 内置的 `application/json` 模式发起调用，具体请参见[【使用教程-HTTP网关接入】](/zh-cn/overview/mannual/java-sdk/tasks/gateway/triple/)。
+浏览器访问 Java 接口的一元方法时，可透过[HTTP 网关](/zh-cn/overview/mannual/java-sdk/tasks/gateway/triple/)使用 `application/json`，具体路径和参数按服务端映射填写。需要按 Java 类型选择重载时，让后端网关用 [Triple Wrapper](../content-type/) 调用。浏览器直接使用 [Web SDK](../../../../../web-sdk/quick-start/) 的类型化客户端需要 Protobuf IDL。

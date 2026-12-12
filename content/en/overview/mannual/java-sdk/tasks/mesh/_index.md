@@ -11,6 +11,8 @@ type: docs
 weight: 70
 ---
 
+To subscribe to Istio resources from the Java SDK, see [native xDS setup](native-xds/) and [traffic policies and troubleshooting](xds-operations/).
+
 
 
 {{< blocks/section color="white" height="auto">}}
@@ -42,4 +44,3 @@ weight: 70
 </div>
 
 {{< /blocks/section >}}
-

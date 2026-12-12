@@ -11,6 +11,8 @@ weight: 3
 working_in_progress: true
 ---
 
+For the Vue 3 console on develop, see [service debugging and routing](../service-debug/) and [logs and metrics](../observability/).
+
 The service testing feature is usually provided for developers of Dubbo services to perform self-testing on their published services. By simulating a real consumer process on the Admin console, calls can be made to the service provider, and the results can be verified to meet expectations.
 
 ## Usage
@@ -192,4 +194,3 @@ The `methods` and `types` containing the method and type information related to 
 ### Generic Invocation
 
 With the parameter types defined, the next issue is how to invoke the service on the server. In traditional Dubbo RPC calls, clients rely on the server's API jar package (refer to the consumer example in [Quick Start](https://github.com/apache/dubbo-samples/tree/master/1-basic/dubbo-samples-spring-boot/dubbo-samples-spring-boot-consumer)). However, this is not really feasible for Dubbo Admin, as the service's online and offline status is dynamic, and Dubbo Admin cannot dynamically add jar dependencies. Therefore, the [**generic invocation**](../../../mannual/java-sdk/advanced-features-and-usage/service/generic-reference/) feature in Dubbo is utilized, which allows the client to invoke services directly through the `GenericService` interface without needing the server's API interface. The data objects in the return value are represented using Map. No special processing on the server side is needed for generic invocation; it only needs to be initiated by the client.
-

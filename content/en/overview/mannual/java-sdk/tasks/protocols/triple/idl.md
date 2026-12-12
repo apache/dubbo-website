@@ -6,6 +6,8 @@ type: docs
 weight: 2
 ---
 
+On the 3.3 development branch, configure [Triple message formats and interoperability](../content-type/) per service and method.
+
 ## Usage
 
 ### POM dependency

@@ -6,6 +6,8 @@ type: docs
 weight: 3
 ---
 
+If the Java provider supports explicit Content-Type selection, choose framed JSON, Wrapper or fixed Hessian2 per method. See [formats and rolling upgrades](../content-type/). The defaults below preserve compatibility with older peers.
+
 Dubbo Java 3.3 and Node.js share [application-level discovery](../service-discovery/). Choose the client API according to how the provider defines its service.
 
 | Mode | Contract and encoding | Supported direction |

@@ -21,6 +21,19 @@ weight: 2
 > Click here to view the <a href="/zh-cn/docsv2.7" target="_blank">old version documentation</a>
 >
 
+## Cross-language calls and operations
+
+These guides identify the development branches they cover. When using released packages, check support on both peers before enabling a feature.
+
+| Task | Guides |
+| --- | --- |
+| Share a Protobuf contract | [Configure Java Triple](java-sdk/tasks/protocols/triple/content-type/) · [Switch formats per call in Node.js](nodejs-sdk/content-type/) · [Generate Python contracts and stream messages](python-sdk/streaming/) |
+| Build a Python service or call an existing Java interface | [Async application](python-sdk/quick-start/) · [Discovery](python-sdk/service-discovery/) · [Python and Java in both directions](python-sdk/interop/) · [Call Java from Node.js](nodejs-sdk/java-interop/) |
+| Call a backend from the browser | [Web SDK quick start](web-sdk/quick-start/) · [Formats, proxies and CORS](web-sdk/deployment/) |
+| Connect Java applications to Istio | [Native xDS and metadata ports](java-sdk/tasks/mesh/native-xds/) · [Traffic policies and recovery](java-sdk/tasks/mesh/xds-operations/) |
+| Investigate a service problem | [Java RPC diagnostics](java-sdk/tasks/observability/rpc-diagnostics/) · [Certificate rotation](java-sdk/tasks/security/tls/) · [Debug in Admin](control-plane/service-debug/) · [Logs, traces and metrics](control-plane/observability/) |
+
+## SDK manuals
 
 {{< blocks/section color="white" height="auto">}}
 <div class="td-content list-page">
@@ -91,4 +104,3 @@ weight: 2
 </div>
 
 {{< /blocks/section >}}
-
