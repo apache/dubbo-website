@@ -113,11 +113,11 @@ To prevent being overwhelmed by too many connections, the service provider can l
 
 ### Q1 Why should the number of consumers exceed the number of providers?
 
-Because the Dubbo protocol uses a single long connection, assuming the network is a gigabit network **1024Mbit=128MByte**, based on testing experience, each connection can typically handle a maximum of 7MByte (varies by environment), theoretically, 1 service provider requires 20 service consumers to fully utilize the network card.
+Because the Dubbo protocol uses a single long connection, assuming the network is a gigabit network **1,000 Mbit/s = 125 MByte/s**, based on testing experience, each connection can typically handle a maximum of 7 MByte/s (varies by environment), theoretically, 1 service provider requires 18 service consumers to fully utilize the network card.
 
 ### Q2 Why can’t large packets be transmitted?
 
-Because the Dubbo protocol uses a single long connection, if each request packet size is 500KByte, assuming the network is a gigabit network **1024Mbit=128MByte**, the maximum TPS (transactions per second) for a single service provider is: 128MByte / 500KByte = 262. The maximum TPS for a single consumer calling a single service provider is: 7MByte / 500KByte = 14. If this can be accepted, it could be considered; otherwise, the network will become a bottleneck.
+Because the Dubbo protocol uses a single long connection, if each request packet size is 500 kByte, assuming the network is a gigabit network **1,000 Mbit/s = 125 MByte/s**, the maximum TPS (transactions per second) for a single service provider is: 125 MByte/s / 500 kByte = 250 TPS. The maximum TPS for a single consumer calling a single service provider is: 7 MByte/s / 500 kByte = 14 TPS. If this can be accepted, it could be considered; otherwise, the network will become a bottleneck.
 
 ### Q3 Why use asynchronous single long connections?
 
