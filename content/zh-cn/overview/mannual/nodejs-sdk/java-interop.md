@@ -66,7 +66,30 @@ Java 调用 Node.js 时，先[通过注册中心启动 Node.js 提供者](../ser
 
 直连时在 Node.js Reference 中设置 `url: "http://127.0.0.1:50051"`。明文 HTTP/2 使用 `http://`，TLS 使用 `https://`。自行管理传输的 Node.js 客户端可通过 `createTripleTransport()` 配合 `createPromiseClient()` 创建。[Triple 传输 API](https://github.com/apache/dubbo-js/blob/dubbo3/packages/dubbo-node/README.md#call-dubbo-java-33-with-protobuf)
 
+### 区分发现接口名与请求路径
+
+如果 Proto 的 `package` 为 `dubbo.js.wire`，而 `java_package` 为 `org.apache.dubbo.js.interop`，两端生成的服务名可能不同。在 `reference()` 和 `subscribe()` 中使用注册中心里的 Java 接口全名，Node.js 会从元数据读取请求路径。下面两条语句分别用于消费端和提供端，`WireInterop` 是生成的描述符。
+
+```ts
+const scope = {
+  interfaceName: "org.apache.dubbo.js.interop.WireInterop",
+  group: "demo",
+  version: "2.1.0",
+};
+const client = consumer.reference(WireInterop, scope);
+provider.publish(WireInterop, implementation, {
+  ...scope,
+  useJavaPackageAsPath: true,
+});
+```
+
+发布时默认使用 IDL 服务名。设置 `useJavaPackageAsPath: true` 后，默认路径使用 `interfaceName`。可以用服务的 `path` 覆盖默认值，用协议的 `contextPath` 添加前缀。例如前缀为 `edge`，路径为 `orders` 时，直连地址为 `tri://127.0.0.1:50051/edge/orders`，方法名由客户端追加。引用的 `path` 可以显式覆盖完整服务路径。
+
+Dubbo Java 3.3.0 和 3.3.7 的应用级发现按通告路径建索引，按接口名查找。两者不同时，Java 消费者可能找不到提供者。若既需要自定义路径又要支持 Java 发现，可显式设置服务的 `javaDiscoveryAlias: true`。这会额外开放并通告不带前缀的接口全名路径。两个入口共享分组、版本、令牌和执行限额。启用前请确认网关规则也覆盖新增入口。
+
 ## Triple Wrapper 与 Hessian2
+
+通过发现调用 Java 原生接口时，SDK 会分别处理两种编码的默认路径。例如接口为 `demo.Orders`，Java 通告路径为 `edge/billing`，Wrapper 使用 `edge/billing`，HTTP JSON 使用 `edge/billing/demo.Orders`。只通告单段别名 `billing` 时，上述 Java 版本的 Wrapper 使用接口全名。直连 `tri://` 使用指定的实际路径。自定义 REST 映射请显式设置路径，SDK 不会通过重发业务请求猜测路径。
 
 Java 提供者通过 Triple 发布 Java 接口，并为该协议设置 `dubbo.protocol.serialization=hessian2`。Node.js 通过 `defineJavaInterface()` 和 `javaUnary()` 声明一元 RPC。用 Java 运行时类型名填写 `parameterTypes` 和 `returnType`，重载签名使用不同的 JavaScript 方法名。Wrapper 会携带 Java 声明类型及序列化器信息。
 
@@ -140,6 +163,12 @@ try {
 | 共享对象或循环引用 | Wrapper 保留单个参数或返回值内部的对象引用关系。 |
 
 [Hessian2 值类型 schema 参考](https://github.com/apache/dubbo-js/blob/dubbo3/packages/dubbo-node/README.md#hessian2-value-schemas)
+
+### 限制 Hessian2 响应
+
+为 Wrapper 引用或直连的 Java 接口客户端设置 `hessian: { maxDepth: 32, maxCollectionSize: 1024, maxReferences: 2048 }`，分别限制嵌套值深度、每个列表或映射的元素数及每个类的字段数、对象引用表及类表和类型表的容量。默认值依次为 64、65536、65536。外层仍用 `readMaxBytes` 限制报文大小。需要限制类型时，用 `allowedTypes` 列出允许的 DTO、带类型容器和异常的线上完整类型名。空数组拒绝命名类型，省略则不限制名称。
+
+超过预算返回 `ResourceExhausted`，拒绝类型返回 `PermissionDenied`，报文损坏返回 `DataLoss`。检查在 schema 转换之前执行，不影响 HTTP JSON。Java 抛出的异常和作为值正常返回的异常分别处理。
 
 ## 复跑互操作用例
 

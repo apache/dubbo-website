@@ -66,7 +66,30 @@ In the reverse direction, run the [Node.js provider with a registry](../service-
 
 For direct calls, put `url: "http://127.0.0.1:50051"` on the Node.js reference. Use `http://` for cleartext HTTP/2 and `https://` for TLS. A Node.js client managing its own transport can also use `createTripleTransport()` with `createPromiseClient()`. [Triple transport reference](https://github.com/apache/dubbo-js/blob/dubbo3/packages/dubbo-node/README.md#call-dubbo-java-33-with-protobuf)
 
+### Discovery interface and request path
+
+If the Proto `package` is `dubbo.js.wire` and `java_package` is `org.apache.dubbo.js.interop`, the generated service names can differ. Pass the registered Java interface name to `reference()` and `subscribe()`. Node.js obtains the wire path from the service metadata. The following calls run on the respective consumer and provider using the generated `WireInterop` descriptor.
+
+```ts
+const scope = {
+  interfaceName: "org.apache.dubbo.js.interop.WireInterop",
+  group: "demo",
+  version: "2.1.0",
+};
+const client = consumer.reference(WireInterop, scope);
+provider.publish(WireInterop, implementation, {
+  ...scope,
+  useJavaPackageAsPath: true,
+});
+```
+
+The default provider path is the IDL name. Set `useJavaPackageAsPath: true` to use `interfaceName` instead. A service's `path` overrides either default. The protocol's `contextPath` prefixes business routes. With prefix `edge` and path `orders`, use `tri://127.0.0.1:50051/edge/orders` for direct calls. The client appends the method. A reference can override the full service path with `path`.
+
+Dubbo Java 3.3.0 and 3.3.7 index advertised paths and look up interfaces in application-level discovery. If they differ, Java consumers may see no providers. To keep a custom path and support these consumers, set `javaDiscoveryAlias: true` on the service. This also exposes and advertises the unprefixed interface route. Both routes share the same group, version, token and execution limits. Check ingress rules for both routes before enabling this option.
+
 ## Triple Wrapper with Hessian2
+
+For a discovered Java interface such as `demo.Orders` with advertised path `edge/billing`, Wrapper uses `edge/billing` and HTTP JSON uses `edge/billing/demo.Orders`. For a single-segment alias such as `billing`, Wrapper uses the interface name on these Java releases. Direct `tri://` paths are literal. Set an explicit path for a custom REST mapping. The SDK never replays a request to guess a path.
 
 On the Java provider, export the Java interface through Triple and set `dubbo.protocol.serialization=hessian2` on that protocol. On Node.js, describe each unary RPC with `defineJavaInterface()` and `javaUnary()`. Use Java runtime type names for `parameterTypes` and `returnType`. For an overloaded Java method, give each signature a distinct JavaScript method name. The wrapper carries the declared Java types and serializer to the provider.
 
@@ -140,6 +163,12 @@ The example returns `Hello, Ada` and also invokes `findProfile(long)` with `9007
 | Shared objects or cyclic graphs | Wrapper preserves identity within each argument or reply. |
 
 [Hessian2 value schema reference](https://github.com/apache/dubbo-js/blob/dubbo3/packages/dubbo-node/README.md#hessian2-value-schemas)
+
+### Bound Hessian2 replies
+
+On a Wrapper reference or direct Java interface client, set `hessian: { maxDepth: 32, maxCollectionSize: 1024, maxReferences: 2048 }` to bound nested values, each list, map or class definition and the object, class and type tables. Defaults are 64, 65536 and 65536. Keep `readMaxBytes` as the outer wire limit. To restrict typed values, set `allowedTypes` to the exact wire names of all DTOs, typed containers and exceptions the client accepts. An empty array rejects named types. Omitting it leaves names unrestricted.
+
+A budget violation returns `ResourceExhausted`, a rejected type returns `PermissionDenied`, and a malformed reply returns `DataLoss`. The checks apply before schema conversion. They do not change HTTP JSON. A Java exception sent as a failure remains distinct from an exception returned as a value.
 
 ## Verify both directions
 

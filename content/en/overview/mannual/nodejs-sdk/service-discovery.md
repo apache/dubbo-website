@@ -66,6 +66,80 @@ const registry = {
 const metadataReport = { registry: "metadata" };
 ```
 
+### Recover metadata and mappings
+
+With remote metadata, the provider writes the revision document, adds the
+application to each interface mapping, then registers the instance. Local
+metadata skips the document write. Extend the `metadataReport` option above
+to control retries and periodic repair.
+
+```ts
+const metadataReport = {
+  registry: "metadata", check: true, retryTimes: 2,
+  retryPeriodMs: 500, cycleReportMs: 60_000,
+};
+```
+
+This allows two additional report attempts 500 ms apart. The provider
+reconciles metadata and mappings once a minute without registering an
+unchanged instance again. Periodic reporting is off by default. With
+`check: false`, publication runs in the background. Inspect
+`status().exportsReady` after startup. On a dedicated metadata registry with
+both `register: false` and `subscribe: false`, this setting also controls the
+initial connection check. Naming keeps its own check. Inspect
+`status().registries.main.report` for the stage and attempt, and
+`publish.state` for the overall result.
+
+### Reuse metadata after a consumer restart
+
+Discovery uses memory by default. To persist data, set `discovery.cache` with
+an absolute private `directory`, a 32-byte `key` (Uint8Array) from a secret
+store, and a positive `maxAgeMs`. AES-256-GCM files are scoped to the
+consumer, registry, metadata center and credentials. Keep the key outside
+the cache directory and rotate it when revoking access.
+
+A cached mapping can start instance queries early. The live mapping still
+has to confirm the provider. A current instance must advertise the same
+revision before the consumer can reuse remote metadata. Local metadata
+still comes from the provider. No instance addresses are restored from
+disk. Corrupt or expired entries fall back to live reads.
+
+### Choose a registry before balancing providers
+
+The default `registryStrategy: "merge"` deduplicates addresses. To distribute traffic by registry weight even if one registry has one provider and the other has nine, set `"zone-aware"` on the reference. This example uses the quick start's `ExampleService` and assumes providers have registered under both roots.
+
+```ts
+const app = createDubbo({
+  application: { name: "example-consumer" },
+  registry: {
+    east: { address: "zookeeper://127.0.0.1:2181?rootPath=/east", zone: "east", weight: 3 },
+    west: { address: "zookeeper://127.0.0.1:2181?rootPath=/west", zone: "west", weight: 1 },
+  },
+  onEvent(event) {
+    if (event.type === "registrySelection") console.log(event.id, event.reason);
+  },
+});
+const client = app.reference(ExampleService, {
+  group: "dubbo", version: "1.0.0", registryIds: ["east", "west"],
+  registryStrategy: "zone-aware", registryZone: "west", registryZoneForce: true,
+  check: true, loadbalance: "roundrobin",
+});
+await app.start();
+try {
+  await client.say({ sentence: "Hello" });
+} finally {
+  await app.close();
+}
+```
+
+- The client applies tag, routing, endpoint and connection constraints and favors current snapshots. Among equally fresh candidates the first eligible `preferred: true` registry in `registryIds` order wins, followed by the requested zone. **As in Java 3.3, a preferred registry takes precedence over a forced zone.** For strict isolation, include only permitted registries in `registryIds`. The Nacos naming `cluster` is independent of the registry `zone`.
+- Set `registryZone` and `registryZoneForce` per reference, method or call. Here a missing west registry causes the startup check to fail. Without force, a missing zone falls back to registry weights. Omit the zone and keep both registries available for a roughly 75% east and 25% west split, then round robin within each registry. The default weight is 100. All zero weights give each registry the same probability.
+- In this mode `subscribe()` retains each copy of a shared address with its `registryId` and `registryStale` flag. The first address satisfies `ready(timeoutMs, signal)`. Canceling that wait leaves other subscribers intact. Inspect the `registrySelection` event to see the actual choice.
+
+### Handle a transient empty Nacos list
+
+Set `emptyProtectionMs: 1500` on a Nacos registry to retain the last usable snapshot as `stale` on the first successful empty list. A second empty list withdraws it immediately. The hold lasts at most 1500 ms and never exceeds `discovery.maxStaleMs` since the last successful check. Failed reads cannot extend it. Missing services, disabled or unhealthy rows, mapping removal and ZooKeeper node deletion still take effect immediately. Keep the default of zero when the first empty list must stop traffic.
+
 ## Inspect the directory and configure balancing
 
 Use a managed `reference()` for calls. Add an explicit `subscribe()` when you also need to inspect address updates. `ready(timeoutMs)` waits for an initial matching address, `current()` reads the latest snapshot, and `watch()` returns a function that removes its listener. A directory address still has to pass routing and connection checks before it can serve a call.
@@ -132,11 +206,86 @@ try {
 | `consistenthash` | Uses a stable key to select the same address while the eligible address set and ring are stable. Pass `hashKey` for Protobuf object inputs or streams. |
 | `adaptive` | Compares two candidates using available provider load feedback, local latency, active calls, success rate, and weight. Managed HTTP/2 Triple can use Dubbo Java feedback. |
 
+A per-call `hashKey` takes precedence. For unary calls you can extract a stable key once per logical RPC. This example uses the request sentence. Prefer a stable tenant ID in production. Supply `hashKey` directly for streams so the SDK never needs to read ahead.
+
+```ts
+const client = app.reference(ExampleService, {
+  methods: {
+    say: {
+      loadbalance: "consistenthash",
+      hashKeySelector: ([input]) => (input as { sentence?: string }).sentence,
+      missingHashKey: "reject",
+    },
+  },
+});
+```
+
+Without a selector, Java interface calls use scalar arguments selected by `parameters["hash.arguments"]`, defaulting to the first. Set `parameters["hash.nodes"]` to adjust the default of 160 virtual nodes. Consumer settings override the first candidate's advertised method and service defaults. By default a missing key emits `hashFallback` through `onEvent` and uses weighted random selection. The example rejects the call with `InvalidArgument` before dispatch instead.
+
 A synchronous custom selector can also return a URL from the eligible candidates. Use `preferReady: true` to prefer open connections with capacity when available, or `sticky: true` to favor the last accepted address for a method while it remains eligible. Use `excludedEndpoints` or a tag to narrow the candidate set. A per-call `endpoint` pin must match an eligible address. See [RPC Service and Reference Configuration](../rpc-policy/) for routing and retry scopes.
+
+## Update call policies through the configuration center
+
+Enable each option independently for discovered references. The example uses `routes` for tag and condition routing, `configurators` for parameter overrides and `affinity` to prefer providers in the same region. Direct URLs bypass these rules.
+
+```ts
+const app = createDubbo({
+  application: { name: "example-consumer", parameters: { region: "east" } },
+  registry: { main: { address: "zookeeper://127.0.0.1:2181" } },
+  configCenter: { registry: "main", routes: true, configurators: true, affinity: true },
+  onEvent(event) {
+    if (event.type === "configurator" || event.type === "affinity") console.log(event);
+  },
+});
+```
+
+Publish the following configuration as `apache.dubbo.demo.example.v1.ExampleService:1.0.0:dubbo.configurators` in the `dubbo` group. It gives Say an 800 ms timeout and disables ordinary retries for `example-consumer`. The second entry excludes the specified provider for all consumers listening to the rule.
+
+```yaml
+configVersion: v3.0
+scope: service
+key: dubbo/apache.dubbo.demo.example.v1.ExampleService:1.0.0
+enabled: true
+configs:
+  - side: consumer
+    applications: [example-consumer]
+    parameters:
+      Say.timeout: 800
+      Say.retries: 0
+  - side: consumer
+    providerAddresses: ["10.0.0.5:50051"]
+    parameters:
+      disabled: true
+```
+
+The client applies `<consumer-app>.configurators` first, then `<interface>:<version>:<group>.configurators`. Keep the colons for missing fields. Inside the document the `key` uses `[group/]interface[:version]`. The client supports consumer-side `timeout`, `retries`, `weight` and endpoint-wide `disabled`. The first three accept method prefixes. Per-call timeouts and retry counts take precedence over matching rules, which override reference defaults. Initial loading waits for valid rules or confirmation that the documents are absent. Invalid updates preserve the last valid rules. Delete a document to restore the next layer. Disabling an address never replays an accepted stream.
+
+### Prefer providers in the same region
+
+Set `application.parameters.region` on each provider. Publish this rule in the same group as `apache.dubbo.demo.example.v1.ExampleService:1.0.0:dubbo.affinity-router`.
+
+```yaml
+configVersion: v3.1
+scope: service
+key: dubbo/apache.dubbo.demo.example.v1.ExampleService:1.0.0
+enabled: true
+runtime: true
+affinityAware:
+  key: region
+  ratio: 50
+```
+
+The `ratio` is the minimum percentage of eligible providers that must match. If one of two providers is in east, 50 selects only east and 51 keeps both. Fallback respects disabled addresses, forced tags and condition routing. At the default threshold of zero, no matches can leave an empty list. Use a positive value for fallback. The `affinity` event reports candidate and match counts and whether fallback occurred. Check `app.status().configuratorRules` for the number of watched override documents.
 
 ## Manage and diagnose connections
 
 Managed references reuse connections within one application. The pool tracks the endpoint, HTTP version, and connection profile. For Triple, a connection is ready after the HTTP/2 peer sends SETTINGS. Calls respect the peer's stream capacity. When a normal GOAWAY retires a connection, accepted streams can finish while subsequent calls open a replacement.
+
+Set `connection.maxConnectionsPerAddress` to allow several Triple sessions per address and TLS profile. The default is one. With two, a long stream using the last peer stream slot can coexist with a short call on a second session. Sessions open on demand before queuing. All references share the application's `maxConnections` limit. A full session does not count as a connection failure.
+
+On Node.js 26, when the peer allows only one concurrent stream and another request immediately reuses the same session, the client can send a PING before dispatch. This adds up to one round trip to confirm the peer has processed the previous stream. The call deadline still applies. No business request is replayed by this check.
+
+`app.reference(ExampleService, { connections: 2 })` gives this reference a private pool of up to two sessions per address. Omit `connections` or set it to zero to share. `isolateConnections: true` uses the application limit per address in a private pool. HTTP JSON supports agent isolation with this flag when no custom agent is supplied. It does not accept a positive Triple session count. Properties `connections` and `isolate-connections` are read when the reference initializes. `connectionStatus()` includes a zero-based `sessionIndex` for multi-session pools and `isolated` for private connections. Releasing a reference lets its admitted streams finish.
 
 | `connection` setting | What it controls |
 | --- | --- |
