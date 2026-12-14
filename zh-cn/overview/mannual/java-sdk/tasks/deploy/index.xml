@@ -34,56 +34,29 @@
 
  &lt;p&gt;Docker 容器环境下，不同容器间用于网络通信的地址需要特别关注，因此你可能需要设置 Dubbo 进程监听或者注册到注册中心的地址，请参考以下链接了解更多内容。&lt;/p&gt;</description></item><item><title>部署 Dubbo 应用到 Kubernetes 环境</title><link>https://cn.dubbo.apache.org/zh-cn/overview/mannual/java-sdk/tasks/deploy/deploy-on-kubernetes/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://cn.dubbo.apache.org/zh-cn/overview/mannual/java-sdk/tasks/deploy/deploy-on-kubernetes/</guid><description>&lt;p&gt;这种模式与传统的非 Kubernetes 部署并无太大差异，如下图所示，仍然使用 Nacos 或者 Zookeeper 等作为注册中心，只不过将 Kubernetes 作为应用生命周期调度的底层平台。&lt;/p&gt;
 &lt;img src="https://cn.dubbo.apache.org/imgs/v3/manual/java/tutorial/kubernetes/kubernetes.png" style="max-width:650px;height:auto;" /&gt;
-&lt;h2 id="安装-nacos"&gt;安装 Nacos&lt;/h2&gt;
-&lt;p&gt;在 Kubernetes 模式下，我们推荐使用 &lt;code&gt;dubboctl&lt;/code&gt; 快速安装 Nacos、dubbo-control-plane、prometheus 等组件：&lt;/p&gt;
-&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-yaml" data-lang="yaml"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;$ dubboctl install --profile=demo
-&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;
-
-&lt;div class="alert alert-primary" role="alert"&gt;
-&lt;h4 class="alert-heading"&gt;提示&lt;/h4&gt;
-
- &lt;ol&gt;
-&lt;li&gt;请查看 dubboctl 了解更多细节&lt;/li&gt;
-&lt;li&gt;您也可以在此了解 Nacos 官方提供的 Kubernetes 集群安装方案&lt;/li&gt;
+&lt;h2 id="选择注册方式"&gt;选择注册方式&lt;/h2&gt;
+&lt;p&gt;如果希望由平台管理注册和发现，请参考&lt;a href="https://cn.dubbo.apache.org/zh-cn/overview/reference/setup/install/"&gt;安装 Dubbo Admin&lt;/a&gt;和&lt;a href="https://cn.dubbo.apache.org/zh-cn/overview/mannual/control-plane/applications/"&gt;托管应用接入&lt;/a&gt;。在 Pod 模板上设置 &lt;code&gt;dubbo.apache.org/source: nacos&lt;/code&gt; 后，SDK 仍通过 xDS 发现服务。&lt;/p&gt;
+&lt;p&gt;下文介绍传统注册方式。应用保留自己的注册中心配置和原有路由规则。使用已有的 Nacos，或者在隔离的体验环境中使用 Admin 安装包提供的单机 Nacos。&lt;/p&gt;
+&lt;h2 id="部署传统应用"&gt;部署传统应用&lt;/h2&gt;
+&lt;ol&gt;
+&lt;li&gt;在提供者和消费者中配置相同的注册中心地址、命名空间和分组。例如，使用默认内置 Nacos 时设置 &lt;code&gt;dubbo.registry.address=nacos://dubbo-nacos.dubbo-system.svc:8848&lt;/code&gt;，使用传统分组 &lt;code&gt;DEFAULT_GROUP&lt;/code&gt;。请勿将传统实例写入托管分组 &lt;code&gt;DUBBO_XDS&lt;/code&gt;。&lt;/li&gt;
+&lt;li&gt;构建应用镜像并更新 Deployment。将应用部署到未启用托管的命名空间，或在专用应用命名空间使用下面的 Pod 模板标签。访问内置 Nacos 时，使用默认的 &lt;code&gt;dubbo-apps&lt;/code&gt; 命名空间和该标签以符合网络策略。&lt;/li&gt;
+&lt;li&gt;确认业务网络能访问注册中心和提供者。登录 Admin，在&lt;a href="https://cn.dubbo.apache.org/zh-cn/overview/mannual/control-plane/search/"&gt;传统 Nacos 目录&lt;/a&gt;中检查注册的实例，通过业务入口验证调用。&lt;/li&gt;
 &lt;/ol&gt;
-
-
-&lt;/div&gt;
-
-&lt;h2 id="部署应用"&gt;部署应用&lt;/h2&gt;
-&lt;p&gt;我们仍然以 &lt;code&gt;快速开始&lt;/code&gt; 中的项目为例，演示应用打包部署的具体步骤。&lt;/p&gt;
-&lt;p&gt;首先，克隆示例项目到本地：&lt;/p&gt;
-&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-shell" data-lang="shell"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;$ git clone -b master --depth &lt;span style="color:#2aa198"&gt;1&lt;/span&gt; https://github.com/apache/dubbo-samples
-&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;切换到示例目录：&lt;/p&gt;
-&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-shell" data-lang="shell"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;$ &lt;span style="color:#b58900"&gt;cd&lt;/span&gt; dubbo-samples/11-quickstart
-&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;h3 id="打包镜像"&gt;打包镜像&lt;/h3&gt;
-&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-shell" data-lang="shell"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;$ dubboctl build
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#586e75"&gt;# 具体写一下推送到 docker 仓库&lt;/span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;h3 id="部署"&gt;部署&lt;/h3&gt;
-&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-shell" data-lang="shell"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;$ dubboctl deploy
-&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;以下是生成的完整 Kubernetes manifests：&lt;/p&gt;
-&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-yaml" data-lang="yaml"&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;执行以下命令，将应用部署到 Kubernetes 集群：&lt;/p&gt;
-&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-shell" data-lang="shell"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;$ kubectl apply -f xxx.yml
-&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;h3 id="查看部署状态"&gt;查看部署状态&lt;/h3&gt;
-&lt;p&gt;如果之前已经使用 &lt;code&gt;dubboctl&lt;/code&gt; 安装 dubbo-control-plane，则可以通过以下方式查看服务部署情况：&lt;/p&gt;</description></item><item><title>部署 Dubbo 应用到虚拟机环境</title><link>https://cn.dubbo.apache.org/zh-cn/overview/mannual/java-sdk/tasks/deploy/deploy-on-kubernetes-service/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://cn.dubbo.apache.org/zh-cn/overview/mannual/java-sdk/tasks/deploy/deploy-on-kubernetes-service/</guid><description>&lt;p&gt;这种模式将 Dubbo Service 与 &lt;code&gt;Kubernetes Service&lt;/code&gt; 概念映射起来，不再需要 Nacos 等传统注册中心，而是由 Kubernetes APISERVER 承担注册中心指责。&lt;/p&gt;
-&lt;img src="https://cn.dubbo.apache.org/imgs/v3/manual/java/tutorial/kubernetes/kubernetes-service.png" style="max-width:650px;height:auto;" /&gt;
-&lt;h2 id="安装-control-plane"&gt;安装 Control Plane&lt;/h2&gt;
-&lt;p&gt;在这个模式下，我们需要安装 &lt;code&gt;dubbo-control-plane&lt;/code&gt;&lt;/p&gt;
-&lt;blockquote&gt;
-&lt;p&gt;这里是要用 istio 配合一起工作（提供xds推送能力），还是dubbo-control-plane自己实现xds server？&lt;/p&gt;
-&lt;/blockquote&gt;
-&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-yaml" data-lang="yaml"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;dubboctl manifests install --profile=control-plane
-&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;h2 id="部署应用"&gt;部署应用&lt;/h2&gt;
-&lt;h3 id="打包镜像"&gt;打包镜像&lt;/h3&gt;
-&lt;h3 id="定义-yaml"&gt;定义 YAML&lt;/h3&gt;
-&lt;p&gt;请查看 dubbo-samples 了解示例&lt;/p&gt;
-&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-yaml" data-lang="yaml"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#268bd2"&gt;kind&lt;/span&gt;: service
-&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-yaml" data-lang="yaml"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#268bd2"&gt;kind&lt;/span&gt;: deployment
-&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;h3 id="优雅上下线"&gt;优雅上下线&lt;/h3&gt;
-&lt;p&gt;配置 probe
-配置 pre-stop&lt;/p&gt;
-&lt;h3 id="观测服务状态"&gt;观测服务状态&lt;/h3&gt;
-&lt;h2 id="与-service-mesh-的区别"&gt;与 Service Mesh 的区别&lt;/h2&gt;
+&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-yaml" data-lang="yaml"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#268bd2"&gt;spec&lt;/span&gt;:
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;template&lt;/span&gt;:
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;metadata&lt;/span&gt;:
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;labels&lt;/span&gt;:
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;dubbo.apache.org/managed&lt;/span&gt;: &lt;span style="color:#2aa198"&gt;&amp;#34;false&amp;#34;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;h2 id="优雅上下线"&gt;优雅上下线&lt;/h2&gt;
+&lt;p&gt;新实例完成初始化后再向注册中心注册。下线时，先撤销注册，再等待正在执行的请求完成。让 &lt;code&gt;terminationGracePeriodSeconds&lt;/code&gt; 覆盖注销、流量收敛和 Dubbo 停机等待时间。使用应用自己的就绪探针控制 Kubernetes 流量，并单独检查注册中心里的实例状态。&lt;/p&gt;</description></item><item><title>使用 Kubernetes Service 与 xDS 部署 Dubbo 应用</title><link>https://cn.dubbo.apache.org/zh-cn/overview/mannual/java-sdk/tasks/deploy/deploy-on-kubernetes-service/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://cn.dubbo.apache.org/zh-cn/overview/mannual/java-sdk/tasks/deploy/deploy-on-kubernetes-service/</guid><description>&lt;p&gt;在这种部署方式下，提供者和消费者通过 Dubbo SDK 声明接口，Controller 维护 Kubernetes Service 并跟踪就绪端点。Istiod 通过 xDS 下发服务发现和流量配置。应用可以省去独立的 Nacos 注册中心。&lt;/p&gt;
+&lt;h2 id="安装并验证控制面"&gt;安装并验证控制面&lt;/h2&gt;
+&lt;p&gt;按&lt;a href="https://cn.dubbo.apache.org/zh-cn/overview/reference/setup/install/"&gt;安装 Dubbo Admin&lt;/a&gt;下载并解压发布包。在新集群使用 Kubernetes 配置安装。已安装 Admin 的集群直接进入应用接入步骤。&lt;/p&gt;
+&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-sh" data-lang="sh"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;./install.sh --profile kubernetes --timeout 15m
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;./dubbo-admin status
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;h2 id="接入应用"&gt;接入应用&lt;/h2&gt;
+&lt;p&gt;参考&lt;a href="https://cn.dubbo.apache.org/zh-cn/overview/mannual/control-plane/applications/"&gt;接入 Java 应用&lt;/a&gt;为双方添加 &lt;code&gt;dubbo-xds&lt;/code&gt;，删除显式注册中心，在专用命名空间部署带有 &lt;code&gt;app&lt;/code&gt; 和 &lt;code&gt;version&lt;/code&gt; 标签的 Deployment。控制台中的&lt;a href="https://cn.dubbo.apache.org/zh-cn/overview/mannual/control-plane/search/"&gt;接口绑定&lt;/a&gt;可以确认消费方解析到了哪个服务。&lt;/p&gt;
+&lt;p&gt;以下探针是可选的应用健康检查。采用前先确认镜像已启用对应的 QoS HTTP 端点，并限制其访问范围。应用健康检查通过后，还需用真实请求验证服务发现与路由。&lt;/p&gt;
 &lt;h2 id="特性说明"&gt;特性说明&lt;/h2&gt;
 &lt;p&gt;&lt;a href="https://kubernetes.io/zh/docs/concepts/workloads/pods/pod-lifecycle/"&gt;Pod 的生命周期&lt;/a&gt; 与服务调度息息相关，通过对 Kubernetes 官方探针的实现，能够使 Dubbo3 乃至整个应用的生命周期与 Pod 的生命周期，在 Pod 的整个生命周期中，影响到 Pod 的就只有健康检查这一部分, 我们可以通过配置 liveness probe（存活探针）和 readiness probe（可读性探针）来影响容器的生命周期。&lt;/p&gt;
 &lt;p&gt;通过 Dubbo3 的 SPI 机制，在内部实现多种“探针”，基于 Dubbo3 QOS 运维模块的 HTTP 服务，使容器探针能够获取到应用内对应探针的状态。另外，SPI 的实现机制也利于用户自行拓展内部“探针”，使整个应用的生命周期更有效的进行管控。&lt;/p&gt;</description></item></channel></rss>
