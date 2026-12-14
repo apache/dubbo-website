@@ -85,7 +85,8 @@ Zipkin: &lt;a href="https://github.com/openzipkin/zipkin-helm"&gt;https://github
 &lt;/blockquote&gt;
 &lt;h2 id="查看服务实例详情"&gt;查看服务实例详情&lt;/h2&gt;
 &lt;p&gt;在服务列表点击 &lt;code&gt;详情&lt;/code&gt; 查看服务详细情况&lt;/p&gt;
-&lt;p&gt;&lt;img src="https://dubbo.apache.org/imgs/v3/reference/admin/console/admin-search-service-detail.png" alt="admin-search-service-detail"&gt;&lt;/p&gt;</description></item><item><title>Admin 服务测试功能简介</title><link>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/test/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/test/</guid><description>&lt;p&gt;服务测试功能通常提供给 Dubbo 服务的开发者使用，用来对自己发布的服务进行自测。通过在 Admin 控制台上模拟真实的消费端进程，对服务提供者发起调用，并验证调用结果是否符合预期。&lt;/p&gt;
+&lt;p&gt;&lt;img src="https://dubbo.apache.org/imgs/v3/reference/admin/console/admin-search-service-detail.png" alt="admin-search-service-detail"&gt;&lt;/p&gt;</description></item><item><title>Admin 服务测试功能简介</title><link>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/test/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/test/</guid><description>&lt;p&gt;使用 develop 分支的 Vue 3 控制台时，参阅&lt;a href="../service-debug/"&gt;服务调试与路由&lt;/a&gt;和&lt;a href="../observability/"&gt;日志与指标&lt;/a&gt;。&lt;/p&gt;
+&lt;p&gt;服务测试功能通常提供给 Dubbo 服务的开发者使用，用来对自己发布的服务进行自测。通过在 Admin 控制台上模拟真实的消费端进程，对服务提供者发起调用，并验证调用结果是否符合预期。&lt;/p&gt;
 &lt;h2 id="使用方式"&gt;使用方式&lt;/h2&gt;
 &lt;h3 id="准备用例"&gt;准备用例&lt;/h3&gt;
 &lt;ol&gt;
@@ -190,4 +191,41 @@ Zipkin: &lt;a href="https://github.com/openzipkin/zipkin-helm"&gt;https://github
 &lt;/ul&gt;
 &lt;/li&gt;
 &lt;/ul&gt;
-&lt;p&gt;&lt;strong&gt;Mock 请求原理时序图&lt;/strong&gt;&lt;/p&gt;</description></item><item><title>Admin 文档管理功能介绍</title><link>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/documentation/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/documentation/</guid><description>&lt;p&gt;// TBD&lt;/p&gt;</description></item></channel></rss>
+&lt;p&gt;&lt;strong&gt;Mock 请求原理时序图&lt;/strong&gt;&lt;/p&gt;</description></item><item><title>Admin 文档管理功能介绍</title><link>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/documentation/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/documentation/</guid><description>&lt;p&gt;// TBD&lt;/p&gt;</description></item><item><title>在 Admin 中调试服务和验证路由</title><link>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/service-debug/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/service-debug/</guid><description>&lt;p&gt;本页适用 &lt;a href="https://github.com/apache/dubbo-admin/tree/develop"&gt;Dubbo Admin develop&lt;/a&gt; 的 Vue 3 控制台。服务调试会调用真实实例。请在测试环境选择无副作用的方法，先核对当前 Mesh、服务分组和版本。&lt;/p&gt;
+&lt;h2 id="调用一个方法"&gt;调用一个方法&lt;/h2&gt;
+&lt;ol&gt;
+&lt;li&gt;在资源管理中进入服务详情的调试页，选择提供者实例和具体方法签名。重载方法要区分参数类型，切换实例后重新核对元数据。&lt;/li&gt;
+&lt;li&gt;按参数顺序填写 JSON 数组。字符串参数用 &lt;code&gt;[&amp;quot;hello&amp;quot;]&lt;/code&gt;，一个列表参数用 &lt;code&gt;[[&amp;quot;a&amp;quot;,&amp;quot;b&amp;quot;]]&lt;/code&gt;，无参方法用 &lt;code&gt;[]&lt;/code&gt;。Java &lt;code&gt;char&lt;/code&gt; 可用 &lt;code&gt;[&amp;quot;A&amp;quot;]&lt;/code&gt;，Hessian2 按单字符字符串发送。不要填多字符文本或需要两个 UTF-16 码元的字符。&lt;/li&gt;
+&lt;li&gt;根据需要填写附件和毫秒超时，执行后查看 &lt;code&gt;elapsedMs&lt;/code&gt; 和 &lt;code&gt;rawResult&lt;/code&gt;。超时未设置或非正时默认 3000 毫秒。Dubbo 和 Triple 客户端使用剩余预算，外层请求更早到期时以更短时间为准。&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;使用已认证的控制台 API 时，向 &lt;code&gt;POST /api/v1/service/generic/invoke&lt;/code&gt; 发送如下 JSON。替换名称与签名，&lt;code&gt;group&lt;/code&gt;、&lt;code&gt;version&lt;/code&gt; 和字符串映射 &lt;code&gt;attachments&lt;/code&gt; 按实际情况添加。&lt;/p&gt;
+&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-json" data-lang="json"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;{
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;&amp;#34;mesh&amp;#34;&lt;/span&gt;: &lt;span style="color:#2aa198"&gt;&amp;#34;test-mesh&amp;#34;&lt;/span&gt;,
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;&amp;#34;serviceName&amp;#34;&lt;/span&gt;: &lt;span style="color:#2aa198"&gt;&amp;#34;example.EchoService&amp;#34;&lt;/span&gt;,
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;&amp;#34;instanceName&amp;#34;&lt;/span&gt;: &lt;span style="color:#2aa198"&gt;&amp;#34;provider-1&amp;#34;&lt;/span&gt;,
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;&amp;#34;methodName&amp;#34;&lt;/span&gt;: &lt;span style="color:#2aa198"&gt;&amp;#34;echo&amp;#34;&lt;/span&gt;,
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;&amp;#34;signature&amp;#34;&lt;/span&gt;: &lt;span style="color:#2aa198"&gt;&amp;#34;java.lang.String-&amp;gt;java.lang.String&amp;#34;&lt;/span&gt;,
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;&amp;#34;args&amp;#34;&lt;/span&gt;: [&lt;span style="color:#2aa198"&gt;&amp;#34;hello&amp;#34;&lt;/span&gt;],
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;&amp;#34;timeoutMs&amp;#34;&lt;/span&gt;: &lt;span style="color:#2aa198"&gt;1500&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;}
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;h2 id="调试-triple-idl"&gt;调试 Triple IDL&lt;/h2&gt;
+&lt;p&gt;选择暴露 Triple 且启用 gRPC 反射的实例。目录中的服务、方法、请求和响应类型必须与反射描述符一致。仅支持一元 RPC。&lt;code&gt;args&lt;/code&gt; 中恰好放一条 ProtoJSON 消息，例如 &lt;code&gt;[{&amp;quot;name&amp;quot;:&amp;quot;Ada&amp;quot;}]&lt;/code&gt;，未知字段会报错。该反射调用路径不支持需要凭据的安全端点，使用已配置身份的 SDK 客户端验证此类服务。&lt;/p&gt;
+&lt;p&gt;签名不匹配时核对所选实例绑定的元数据。反射是进程级的，不能靠分组和版本区分同一服务名下不兼容的描述符。若返回“调用成功但响应编码失败”，方法已经执行，检查结果后再决定是否重试。&lt;/p&gt;
+&lt;h2 id="验证路由"&gt;验证路由&lt;/h2&gt;
+&lt;p&gt;在流量治理的亲和性路由页面新建 YAML 规则。下例以应用为作用域，使用 &lt;code&gt;region&lt;/code&gt; 属性。把 &lt;code&gt;demo-provider&lt;/code&gt; 改成测试提供者应用名，确认调用双方都能提供该属性。&lt;/p&gt;</description></item><item><title>在 Admin 中关联日志、调用链和指标</title><link>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/observability/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/observability/</guid><description>&lt;p&gt;&lt;a href="https://github.com/apache/dubbo-admin/tree/develop"&gt;Admin develop&lt;/a&gt; 通过 Grafana 展示应用和实例日志。先准备 Loki 或 Elasticsearch、日志采集管道和 Grafana 数据源。Admin 提供页面和仪表盘，日志后端由部署方维护。&lt;/p&gt;
+&lt;h2 id="配置日志入口"&gt;配置日志入口&lt;/h2&gt;
+&lt;ol&gt;
+&lt;li&gt;从&lt;a href="https://github.com/apache/dubbo-admin/blob/develop/docs/observability-log-integration.md"&gt;日志集成示例&lt;/a&gt;选择一种 Collector 配置，替换命名空间、采集路径、端点和凭据。保留现有链路采集管道。确保新日志带有应用名 &lt;code&gt;app&lt;/code&gt;、与 Admin 一致的 &lt;code&gt;pod_ip&lt;/code&gt; 和时间戳。&lt;/li&gt;
+&lt;li&gt;在 Admin 配置中指定浏览器可访问的 Grafana 地址。下例使用 Loki。使用 Elasticsearch 时按上面的示例一并替换三个 URL。&lt;/li&gt;
+&lt;/ol&gt;
+&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-yaml" data-lang="yaml"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#268bd2"&gt;console&lt;/span&gt;:
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;logDashboards&lt;/span&gt;:
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;application&lt;/span&gt;: https://grafana.example.com/d/dubbo-application-loki-logs/dubbo-application-logs?theme=light
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;instance&lt;/span&gt;: https://grafana.example.com/d/dubbo-instance-loki-logs/dubbo-instance-logs?theme=light
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;trace&lt;/span&gt;: https://grafana.example.com/d/dubbo-application-loki-logs/dubbo-application-logs?theme=light
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;ol start="3"&gt;
+&lt;li&gt;产生一条新日志，先在 Grafana 查询，再从应用日志页查看，并在实例页按 IP 缩小范围。没有数据时核对采集起点、时间窗口、字段映射和浏览器对 Grafana 的访问权限。&lt;/li&gt;
+&lt;/ol&gt;
+&lt;h2 id="从慢请求查看整体请求速率"&gt;从慢请求查看整体请求速率&lt;/h2&gt;
+&lt;p&gt;从应用链路页打开 Jaeger trace，在对应 RPC span 中选择 &lt;strong&gt;Provider Request Rate&lt;/strong&gt; 或 &lt;strong&gt;Consumer Request Rate&lt;/strong&gt;。Grafana 在右侧查询该 span 开始前后各五分钟的聚合速率。匹配维度为应用、接口和方法，同名接口的不同分组或版本可能合并。根据实际调用侧选择链接。&lt;/p&gt;
+&lt;p&gt;复用 &lt;a href="https://github.com/apache/dubbo-admin/blob/develop/docs/observability-metric-compatibility.md"&gt;Java 与 Go 的指标看板&lt;/a&gt;时，实例选择使用不带端口的 IP。若 RPC 序列缺少 &lt;code&gt;ip&lt;/code&gt;，检查 &lt;code&gt;dubbo_application_info_total&lt;/code&gt; 能否关联到相同的抓取目标。已有部署更换 Collector 配置和 Grafana 数据源后，需要重启对应组件，按&lt;a href="https://github.com/apache/dubbo-admin/blob/develop/docs/observability-trace-to-metric.md"&gt;链路与指标配置&lt;/a&gt;核对新 span 的属性和 Prometheus 标签。&lt;/p&gt;</description></item></channel></rss>

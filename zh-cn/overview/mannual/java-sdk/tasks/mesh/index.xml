@@ -1,1 +1,54 @@
-<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>服务网格 on Apache Dubbo</title><link>https://dubbo.apache.org/zh-cn/overview/mannual/java-sdk/tasks/mesh/</link><description>Recent content in 服务网格 on Apache Dubbo</description><generator>Hugo</generator><language>zh-cn</language><atom:link href="https://dubbo.apache.org/zh-cn/overview/mannual/java-sdk/tasks/mesh/index.xml" rel="self" type="application/rss+xml"/></channel></rss>
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>服务网格 on Apache Dubbo</title><link>https://dubbo.apache.org/zh-cn/overview/mannual/java-sdk/tasks/mesh/</link><description>Recent content in 服务网格 on Apache Dubbo</description><generator>Hugo</generator><language>zh-cn</language><atom:link href="https://dubbo.apache.org/zh-cn/overview/mannual/java-sdk/tasks/mesh/index.xml" rel="self" type="application/rss+xml"/><item><title>使用原生 xDS 接入 Istio</title><link>https://dubbo.apache.org/zh-cn/overview/mannual/java-sdk/tasks/mesh/native-xds/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://dubbo.apache.org/zh-cn/overview/mannual/java-sdk/tasks/mesh/native-xds/</guid><description>&lt;p&gt;&lt;a href="https://github.com/apache/dubbo/tree/3.3/dubbo-xds"&gt;Dubbo 3.3 开发分支的可选模块 dubbo-xds&lt;/a&gt; 让 Java SDK 直接消费 Istio 下发的 xDS 资源。应用通过本机 &lt;code&gt;pilot-agent&lt;/code&gt; 订阅控制面，业务请求由 SDK 直接发往工作负载。本文针对 Istio 1.31.1 的 &lt;code&gt;grpc-agent&lt;/code&gt; 部署方式。使用前确认所选构建包含该模块，且控制面生成所需的 gRPC 资源。&lt;/p&gt;
+&lt;h2 id="先选接入方式"&gt;先选接入方式&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Triple&lt;/strong&gt; 支持发现、路由、超时、有限的一元重试、负载均衡、mTLS 和入站 ALLOW/DENY。托管入站端口只接收 HTTP/2。依赖通用代理过滤器、JWT 或 CUSTOM 鉴权的部署需单独评估。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Dubbo 二进制协议&lt;/strong&gt; 只用 xDS 发现地址，继续使用 Dubbo 的集群和负载均衡。需要 &lt;code&gt;dubbo-rpc-dubbo&lt;/code&gt;。要求 xDS TLS 的二进制集群会被拒绝，不会降级为明文。&lt;/li&gt;
+&lt;li&gt;已经通过 Kubernetes DNS 直连 Service 的引用，不要同时开启 &lt;code&gt;mesh-enable&lt;/code&gt;。这里使用应用级服务发现和逐实例 MetadataService V1。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id="准备工作负载"&gt;准备工作负载&lt;/h2&gt;
+&lt;p&gt;在应用原有 Dubbo 和 Triple 依赖之外，加入同版本模块。保持 gRPC 依赖与 Dubbo BOM 一致。&lt;/p&gt;
+&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-xml" data-lang="xml"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#268bd2"&gt;&amp;lt;dependency&amp;gt;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;&amp;lt;groupId&amp;gt;&lt;/span&gt;org.apache.dubbo&lt;span style="color:#268bd2"&gt;&amp;lt;/groupId&amp;gt;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;&amp;lt;artifactId&amp;gt;&lt;/span&gt;dubbo-xds&lt;span style="color:#268bd2"&gt;&amp;lt;/artifactId&amp;gt;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;&amp;lt;version&amp;gt;&lt;/span&gt;${dubbo.version}&lt;span style="color:#268bd2"&gt;&amp;lt;/version&amp;gt;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#268bd2"&gt;&amp;lt;/dependency&amp;gt;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;在启用 Istio 注入的命名空间中，为提供者和消费者的 Deployment 增加 Pod 模板注解。&lt;/p&gt;</description></item><item><title>验证 xDS 流量策略和故障恢复</title><link>https://dubbo.apache.org/zh-cn/overview/mannual/java-sdk/tasks/mesh/xds-operations/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://dubbo.apache.org/zh-cn/overview/mannual/java-sdk/tasks/mesh/xds-operations/</guid><description>&lt;p&gt;按&lt;a href="../native-xds/"&gt;原生 xDS 接入&lt;/a&gt;完成部署后，先发一条真实的 Triple 请求，再检查对应应用。假设消费者能收到 &lt;code&gt;orders&lt;/code&gt; 的 EDS 地址，但调用报 &lt;code&gt;UNAVAILABLE&lt;/code&gt;，可以按以下顺序缩小范围。&lt;/p&gt;
+&lt;h2 id="检查发现链路"&gt;检查发现链路&lt;/h2&gt;
+&lt;p&gt;在运行应用的主机或容器中连接&lt;a href="../../../reference-manual/qos/overview/"&gt;本地 QoS&lt;/a&gt;。&lt;code&gt;getXdsConfig&lt;/code&gt; 只读，需要 &lt;code&gt;PRIVATE&lt;/code&gt; 权限。第一条命令查看摘要，再将后续示例的 &lt;code&gt;1.1&lt;/code&gt; 和 &lt;code&gt;0&lt;/code&gt; 替换为应用内部 ID 和注册中心序号。资源页最后两个参数是起始位置和页大小，页大小 1–64，单次响应最多 512 KiB。&lt;/p&gt;
+&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-text" data-lang="text"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;getXdsConfig
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;getXdsConfig --app 1.1 0 resources 0 16
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;getXdsConfig --app 1.1 0 targets
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;getXdsConfig --app 1.1 0 load
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;getXdsConfig --app 1.1 0 certificates
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;getXdsConfig --app 1.1 0 serving
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;table&gt;
+ &lt;thead&gt;
+ &lt;tr&gt;
+ &lt;th&gt;位置&lt;/th&gt;
+ &lt;th&gt;如何判断下一步&lt;/th&gt;
+ &lt;/tr&gt;
+ &lt;/thead&gt;
+ &lt;tbody&gt;
+ &lt;tr&gt;
+ &lt;td&gt;摘要&lt;/td&gt;
+ &lt;td&gt;ADS 处于 &lt;code&gt;BACKOFF&lt;/code&gt; 时检查 agent、共享 socket 和 Istiod 连接。&lt;code&gt;adsFlowControl.pendingResponses&lt;/code&gt; 持续非零且 &lt;code&gt;pendingMillis&lt;/code&gt; 增长时排查慢回调。多个订阅可能共享一个连接&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;&lt;code&gt;resources&lt;/code&gt;&lt;/td&gt;
+ &lt;td&gt;依次检查监听器 LDS、路由 RDS、集群 CDS、端点 EDS。&lt;code&gt;REQUESTED&lt;/code&gt; 或 &lt;code&gt;ABSENT&lt;/code&gt; 时核对全域名、Service 端口和依赖名。&lt;code&gt;NACKED_WITH_LAST_GOOD&lt;/code&gt; 表示保留了先前版本，&lt;code&gt;NACKED_WITHOUT_RESOURCE&lt;/code&gt; 表示没有可用版本。每个资源分别核对接受版本和最近拒绝原因&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;&lt;code&gt;targets&lt;/code&gt;&lt;/td&gt;
+ &lt;td&gt;&lt;code&gt;ACKED&lt;/code&gt; 仅表示资源校验通过。比较 &lt;code&gt;candidateGeneration&lt;/code&gt; 和 &lt;code&gt;routeGeneration&lt;/code&gt;，看 &lt;code&gt;waitingFor&lt;/code&gt; 缺哪项依赖。新图等待期间旧路由可能仍在服务。发现数大于可用数时核对元数据应用、分组、监听协议和端口&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;&lt;code&gt;certificates&lt;/code&gt;、&lt;code&gt;serving&lt;/code&gt;&lt;/td&gt;
+ &lt;td&gt;检查证书有效期、最近刷新错误、入站策略和实际监听状态。入站 LDS 与证书首次就绪由 &lt;code&gt;xds.bootstrap.wait&lt;/code&gt; 限制，默认 30000 毫秒。元数据独立端口也要有入站规则&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;&lt;code&gt;load&lt;/code&gt;&lt;/td&gt;
+ &lt;td&gt;对照真实调用次数、活跃尝试、熔断和丢弃计数。候选存在时仍需等待传输可用。打开注册中心指标后可观察 &lt;code&gt;dubbo.xds.*&lt;/code&gt;&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;注册中心参数 &lt;code&gt;xds.metadata.concurrency&lt;/code&gt; 默认 4，&lt;code&gt;xds.metadata.max-endpoints&lt;/code&gt; 默认 2048。默认每 30000 毫秒刷新，&lt;code&gt;xds.metadata.ttl&lt;/code&gt; 为 60000 毫秒。首查失败的实例被隔离并重试，刷新失败时只可暂用同实例未过期的元数据。端点被撤销后立即移除。&lt;/p&gt;</description></item></channel></rss>

@@ -164,8 +164,13 @@
 &lt;/ul&gt;
 &lt;p&gt;利用 Dubbo 提供的标签路由能力，可以非常灵活的实现流量隔离能力。可以单独为集群中的某一个或多个应用划分隔离环境，也可以为整个微服务集群划分隔离环境；可以在部署态静态的标记隔离环境，也可以在运行态通过规则动态的隔离出一部分机器环境。&lt;/p&gt;
 &lt;blockquote&gt;
-&lt;p&gt;注意：标签路由是一套严格隔离的流量体系，对于同一个应用而言，一旦打了标签则这部分地址子集就被隔离出来，只有带有对应标签的请求流量可以访问这个地址子集，这部分地址不再接收没有标签或者具有不同标签的流量。举个例子，如果我们将一个应用进行打标，打标后划分为 tag-a、tag-b、无 tag 三个地址子集，则访问这个应用的流量，要么路由到 tag-a (当请求上下文 dubbo.tag=tag-a)，要么路由到 tag-b (dubbo.tag=tag-b)，或者路由到无 tag 的地址子集 (dubbo.tag 未设置)，不会出现混调的情况。&lt;/p&gt;
+&lt;p&gt;未带标签的普通流量只访问无标签实例。带标签的请求在目标集合为空时能否回退，取决于强制标签配置。&lt;/p&gt;
 &lt;/blockquote&gt;
+&lt;h2 id="一个提供者设置多个静态标签"&gt;一个提供者设置多个静态标签&lt;/h2&gt;
+&lt;p&gt;3.3 开发分支支持在提供者的 &lt;code&gt;dubbo.tag&lt;/code&gt; 参数中用逗号排列标签。消费者仍指定一个目标标签。例如实例 A 配置 &lt;code&gt;gray,blue&lt;/code&gt;，实例 B 配置 &lt;code&gt;blue,gray&lt;/code&gt;，实例 C 无标签。请求 &lt;code&gt;gray&lt;/code&gt; 时优先选择 A，在 A 不属于当前候选集时才会选 B。只使用最靠前且非空的一层，不会合并两层。没有标签的普通请求选择 C。&lt;/p&gt;
+&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-java" data-lang="java"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;RpcContext.getClientAttachment().setAttachment(&lt;span style="color:#2aa198"&gt;&amp;#34;dubbo.tag&amp;#34;&lt;/span&gt;, &lt;span style="color:#2aa198"&gt;&amp;#34;gray&amp;#34;&lt;/span&gt;);
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;RpcContext.getClientAttachment().setAttachment(&lt;span style="color:#2aa198"&gt;&amp;#34;dubbo.force.tag&amp;#34;&lt;/span&gt;, &lt;span style="color:#2aa198"&gt;&amp;#34;true&amp;#34;&lt;/span&gt;);
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;在发起 RPC 前设置上述附件。若所有层均无匹配项，默认可回退到无标签实例。需要严格隔离时将 &lt;code&gt;dubbo.force.tag&lt;/code&gt; 设为 &lt;code&gt;true&lt;/code&gt;。动态标签规则仍优先按自己的地址匹配逻辑处理。&lt;/p&gt;
 &lt;h2 id="开始之前"&gt;开始之前&lt;/h2&gt;
 &lt;ul&gt;
 &lt;li&gt;&lt;code&gt;部署 Shop 商城项目&lt;/code&gt;&lt;/li&gt;
@@ -188,8 +193,7 @@
 &lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#586e75"&gt;# 环境变量&lt;/span&gt;
 &lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;DUBBO_LABELS &lt;span style="color:#719e07"&gt;=&lt;/span&gt; &lt;span style="color:#2aa198"&gt;&amp;#34;tag1=value1; tag2=value2&amp;#34;&lt;/span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;最终生成的 URL 会包含 tag1、tag2 两个 key: &lt;code&gt;dubbo://xxx?tag1=value1&amp;amp;tag2=value2&lt;/code&gt;&lt;/p&gt;
-&lt;p&gt;&lt;strong&gt;方法二：通过 &lt;code&gt;dubbo.env.keys&lt;/code&gt; 或 &lt;code&gt;DUBBO_ENV_KEYS&lt;/code&gt; 指定要加载的环境变量，Dubbo 会尝试从环境变量加载每个 key。&lt;/strong&gt;&lt;/p&gt;</description></item><item><title>基于条件的流量路由</title><link>https://dubbo.apache.org/zh-cn/overview/mannual/java-sdk/tasks/traffic-management/route/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://dubbo.apache.org/zh-cn/overview/mannual/java-sdk/tasks/traffic-management/route/</guid><description>&lt;p&gt;路由是 Dubbo 中的核心流量管控机制， 我们可以基于它实现金丝雀发布、按比例流量转发、同区域优先、全链路灰度等流量策略。Dubbo 中路由（Router）机制的设计与基本原理，内置的几种路由规则&lt;/p&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;最终生成的 URL 会包含 tag1、tag2 两个 key: &lt;code&gt;dubbo://xxx?tag1=value1&amp;amp;tag2=value2&lt;/code&gt;&lt;/p&gt;</description></item><item><title>基于条件的流量路由</title><link>https://dubbo.apache.org/zh-cn/overview/mannual/java-sdk/tasks/traffic-management/route/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://dubbo.apache.org/zh-cn/overview/mannual/java-sdk/tasks/traffic-management/route/</guid><description>&lt;p&gt;路由是 Dubbo 中的核心流量管控机制， 我们可以基于它实现金丝雀发布、按比例流量转发、同区域优先、全链路灰度等流量策略。Dubbo 中路由（Router）机制的设计与基本原理，内置的几种路由规则&lt;/p&gt;
 &lt;h2 id="常用流量管控场景"&gt;常用流量管控场景&lt;/h2&gt;
 &lt;p&gt;Dubbo 内置的流量策略非常的灵活，但同时也有一定的理解与使用成本，因此，我们根据总结了一些常用的使用场景，并给出了配置方法：&lt;/p&gt;
 &lt;table&gt;

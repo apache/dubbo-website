@@ -137,4 +137,29 @@
 &lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;除此之外，还可以使用使用 JVM 参数进行设置：&lt;/p&gt;
 &lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-shell" data-lang="shell"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;java -Ddubbo.application.logger&lt;span style="color:#719e07"&gt;=&lt;/span&gt;slf4j
 &lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;h4 id="使用-slf4j-log4j2-提供日志输出"&gt;使用 slf4j-log4j2 提供日志输出&lt;/h4&gt;
-&lt;p&gt;增加依赖：&lt;/p&gt;</description></item></channel></rss>
+&lt;p&gt;增加依赖：&lt;/p&gt;</description></item><item><title>排查 RPC 超时与 Nacos 地址变更</title><link>https://dubbo.apache.org/zh-cn/overview/mannual/java-sdk/tasks/observability/rpc-diagnostics/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://dubbo.apache.org/zh-cn/overview/mannual/java-sdk/tasks/observability/rpc-diagnostics/</guid><description>&lt;p&gt;&lt;a href="https://github.com/apache/dubbo/blob/3.3/docs/diagnostic-timelines.md"&gt;3.3 开发分支&lt;/a&gt;的诊断记录器在应用进程内保留最近的失败、重试结果和注册中心变更。以下命令要求构建包含相应的 QoS 扩展。先在目标进程本机操作，诊断查询、详细采集和导出需要 &lt;code&gt;PRIVATE&lt;/code&gt; 权限。&lt;/p&gt;
+&lt;h2 id="捕获一次请求"&gt;捕获一次请求&lt;/h2&gt;
+&lt;p&gt;在 &lt;code&gt;dubbo.properties&lt;/code&gt; 中配置&lt;a href="../../../reference-manual/qos/overview/"&gt;本地 QoS&lt;/a&gt;。默认启用记录器，示例显式列出开关。&lt;/p&gt;
+&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-properties" data-lang="properties"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;dubbo.application.qos-enable&lt;span style="color:#719e07"&gt;=&lt;/span&gt;&lt;span style="color:#2aa198"&gt;true&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;dubbo.application.qos-port&lt;span style="color:#719e07"&gt;=&lt;/span&gt;&lt;span style="color:#2aa198"&gt;22222&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;dubbo.application.qos-accept-foreign-ip&lt;span style="color:#719e07"&gt;=&lt;/span&gt;&lt;span style="color:#2aa198"&gt;false&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;dubbo.diagnostics.enabled&lt;span style="color:#719e07"&gt;=&lt;/span&gt;&lt;span style="color:#2aa198"&gt;true&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;在同一主机或容器执行 &lt;code&gt;telnet 127.0.0.1 22222&lt;/code&gt;。用 &lt;code&gt;help&lt;/code&gt; 确认命令可用。将服务换成实际的完整服务键，例如 &lt;code&gt;retail/com.example.OrderService:1.0&lt;/code&gt;。默认查询当前框架的默认应用。&lt;/p&gt;
+&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-text" data-lang="text"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;help
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;getDiagnostics --all
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;getDiagnostics com.example.OrderService
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;enableDiagnostics com.example.OrderService 60 placeOrder
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;在 60 秒内复现问题。详细采集增加成功阶段记录，持续时间 1–3600 秒，最多 64 个目标。省略方法名时采集整个服务。读取 &lt;code&gt;applications[].diagnostics&lt;/code&gt; 下的 &lt;code&gt;events&lt;/code&gt;、&lt;code&gt;states&lt;/code&gt; 和 &lt;code&gt;counters&lt;/code&gt;，再用实际调用 ID、推送 ID、应用内部 ID 或导出任务 ID 替换下列示例。&lt;/p&gt;
+&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-text" data-lang="text"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;getDiagnostics com.example.OrderService call-example
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;getDiagnostics --app 1.1 com.example.OrderService - 0 0 16
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;getDiagnostics - push-example
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;exportDiagnostics com.example.OrderService call-example
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;exportDiagnostics status export-example
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;服务超时&lt;/strong&gt;。先在消费者按 &lt;code&gt;callId&lt;/code&gt; 找到一次逻辑调用，再按尝试 ID 区分重试。提供者记录在另一个进程中，用同一消费者调用 ID 查询，按 &lt;code&gt;parentCallId&lt;/code&gt; 和 &lt;code&gt;parentAttemptId&lt;/code&gt; 对应。若要看成功阶段，复现前在两端开启采集。跨主机时钟可能不同，优先比较各端本地持续时间。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;超时异常比设定值晚出现&lt;/strong&gt;。例如配置 1000 毫秒，&lt;code&gt;timer elapsed&lt;/code&gt; 为 1030 毫秒，&lt;code&gt;timeout callback wait&lt;/code&gt; 为 400 毫秒。前者是从开始到定时器触发，后者是回调等待执行的时间。此时应检查消费端的调度和线程池，不能据此断定服务端执行了 1430 毫秒。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Nacos 已更新但仍访问旧地址&lt;/strong&gt;。按 &lt;code&gt;pushId&lt;/code&gt; 查询，服务位置填 &lt;code&gt;-&lt;/code&gt; 可包含识别服务前的回调。顺序检查通知分发、元数据解析、Invoker 转换和地址发布，留意被拒绝或合并的推送。再对照当前状态和实际 RPC 选址。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;记录不全&lt;/strong&gt;。服务和对象之后依次传事件游标、状态游标、每页条数。初始游标均为 0，后续分别用 &lt;code&gt;nextSequence&lt;/code&gt;、&lt;code&gt;nextStateSequence&lt;/code&gt;。默认 16 条，范围 1–64，超过 512 KiB 时缩小页面。默认保留 1024 条事件、256 条状态，共享 4 MiB 估算预算。事件默认保留 600 秒，检查 &lt;code&gt;evicted&lt;/code&gt;、&lt;code&gt;expired&lt;/code&gt; 和 &lt;code&gt;truncated&lt;/code&gt;。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id="保存本机报告"&gt;保存本机报告&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;exportDiagnostics&lt;/code&gt; 异步返回 &lt;code&gt;jobId&lt;/code&gt;。查到 &lt;code&gt;COMPLETE&lt;/code&gt; 后在执行 JVM 的主机上读取 &lt;code&gt;path&lt;/code&gt;，核对 &lt;code&gt;bytes&lt;/code&gt; 和 &lt;code&gt;truncated&lt;/code&gt;。&lt;code&gt;FAILED&lt;/code&gt; 时检查 &lt;code&gt;errorType&lt;/code&gt; 和目录权限。&lt;code&gt;dubbo.diagnostics.directory&lt;/code&gt; 默认是运行用户的 &lt;code&gt;~/.dubbo/diagnostics&lt;/code&gt;，&lt;code&gt;dubbo.diagnostics.report.max-bytes&lt;/code&gt; 默认 2097152。&lt;/p&gt;</description></item></channel></rss>
