@@ -21,6 +21,19 @@ weight: 2
 > 点此可查看 <a href="/zh-cn/docsv2.7" target="_blank">老版本文档</a>
 >
 
+## 跨语言调用与运维
+
+下列指南注明了对应的开发分支。使用发布包时，先确认提供者和消费者都支持所选功能。
+
+| 场景 | 使用指南 |
+| --- | --- |
+| 多语言共享 Protobuf 契约 | [Java 配置 Triple](java-sdk/tasks/protocols/triple/content-type/) · [Node.js 按调用切换格式](nodejs-sdk/content-type/) · [Python 生成契约和流式调用](python-sdk/streaming/) |
+| 新建 Python 服务或接入已有 Java 接口 | [异步应用入门](python-sdk/quick-start/) · [注册与发现](python-sdk/service-discovery/) · [Python 与 Java 双向调用](python-sdk/interop/) · [Node.js 调用 Java](nodejs-sdk/java-interop/) |
+| 浏览器访问后端 | [Web SDK 入门](web-sdk/quick-start/) · [选择编码、配置代理和跨域](web-sdk/deployment/) |
+| Java 应用接入 Istio | [原生 xDS 和元数据端口](java-sdk/tasks/mesh/native-xds/) · [流量策略与故障恢复](java-sdk/tasks/mesh/xds-operations/) |
+| 排查服务问题 | [Java RPC 诊断](java-sdk/tasks/observability/rpc-diagnostics/) · [证书轮换](java-sdk/tasks/security/tls/) · [Admin 服务调试](control-plane/service-debug/) · [日志、链路与指标](control-plane/observability/) |
+
+## SDK 手册
 
 {{< blocks/section color="white" height="auto">}}
 <div class="td-content list-page">

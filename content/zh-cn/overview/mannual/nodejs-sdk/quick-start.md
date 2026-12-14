@@ -146,3 +146,7 @@ pnpm --filter dubbo-web-example dev --host 127.0.0.1
 可观测性示例在提供者和消费者两端配置了独立的 Prometheus reader，分别从 `9464/metrics` 和 `9465/metrics` 读取指标。 [可观测性示例](https://github.com/apache/dubbo-js/tree/dubbo3/example/dubbo-observable-example)
 
 接下来可[通过注册中心发现地址与配置负载均衡](../service-discovery/)、[对接 Dubbo Java 3.3](../java-interop/)，或[配置 Service 和 Reference 行为](../rpc-policy/)。
+
+## 尝试其他编码
+
+用 `DUBBO_TRIPLE_MEDIA=1` 重新启动示例提供者，按[消息格式指南](../content-type/)分别发送分帧 JSON 和裸 Protobuf 请求。

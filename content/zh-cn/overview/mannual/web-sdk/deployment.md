@@ -36,6 +36,31 @@ console.log(reply.sentence);
 
 对 Dubbo Java 的 HTTP/1.1 IDL 端点，互操作用例验证了 3.3.7 在禁用重复的 observer 映射后，同步一元映射可用。用例中的 3.3.0 提供者在该路径返回 HTTP 404。接入时检查具体端点提供的协议和方法映射。[Dubbo Java HTTP/1.1 兼容性说明](https://github.com/apache/dubbo-js/blob/dubbo3/packages/dubbo-web/README.md#http11-interoperability-with-dubbo-java)
 
+## 按调用选择消息格式 {#content-type}
+
+以下示例使用 [dubbo3 分支](https://github.com/apache/dubbo-js/tree/dubbo3/packages/dubbo-web)的 Web SDK。沿用快速开始的前端代理，提供者需同时开放两种格式。打开浏览器 Network 面板可看到第一个 POST 使用裸 Protobuf，第二个恢复为 JSON。
+
+```ts
+import { createPromiseClient } from "@apachedubbo/dubbo";
+import { createDubboTransport } from "@apachedubbo/dubbo-web";
+import { ExampleService } from "./util/gen/example_dubbo.js";
+
+const transport = createDubboTransport({
+  baseUrl: new URL("/rpc", window.location.origin).href,
+  contentType: "application/json",
+});
+const client = createPromiseClient(ExampleService, transport, {
+  serviceGroup: "dubbo", serviceVersion: "1.0.0",
+});
+const binary = await client.say({ sentence: "Ada" }, { contentType: "application/proto" });
+const json = await client.say({ sentence: "Bob" });
+console.log(binary.sentence, json.sentence);
+```
+
+- `createDubboTransport` 支持显式指定一元 `application/json` 和 `application/proto`。需要自动处理流式分帧时省略 `contentType`。不要传入与格式冲突的 `useBinaryFormat`。
+- `createGrpcWebTransport` 使用 `application/grpc-web+proto` 或 `application/grpc-web+json`。即使消息体是 JSON，也使用 gRPC-Web 分帧。单次覆盖必须属于当前传输。冲突配置会在 Fetch 前失败，成功响应的媒体类型也会被检查。
+- 对一元 IDL 自定义编码，在 `createDubboTransport` 内传入 `codecs: [codec], contentType: codec.contentType`，省略 `useBinaryFormat`。浏览器版 `TripleCodec.serialize` 返回 `Uint8Array`，`parse` 还原指定消息类型。即使设置了 `useHttpGet` 也使用 POST。后端必须开放相同的 `application/vnd.triple.<name>`。见[提供者配置](../../nodejs-sdk/content-type/)。
+
 ## 使用同源反向代理部署
 
 部署 Vite 构建产物，并将 `/rpc/` 转发到 Dubbo 的 HTTP 监听端口。下面的 Nginx 配置去掉路径前缀，保留协议请求头，并关闭响应缓冲以支持流式传输。
@@ -55,6 +80,23 @@ location /rpc/ {
 将传输的 `baseUrl` 设置为公开的 RPC 端点或网关地址。由该端点处理 `OPTIONS` 预检，并允许具体的前端来源。配置 CORS 中间件时，可使用 `@apachedubbo/dubbo` 提供的 `cors.allowedMethods`、`cors.allowedHeaders` 和 `cors.exposedHeaders`。额外放行应用实际发送的头，例如 `authorization`，并暴露浏览器需要读取的响应元数据。Triple 一元调用的尾部元数据通过 `Trailer-` 前缀的响应头传输。
 
 Fetch 默认使用 `credentials: "same-origin"`。跨域发送 Cookie 时，设置 `credentials: "include"`，服务端允许凭据，并在 `Access-Control-Allow-Origin` 中返回明确的前端来源。Cookie 属性和浏览器策略仍然适用。
+
+若直接访问支持预检的 [Java Triple HTTP 服务](../../java-sdk/tasks/protocols/triple/content-type/)，可在启动前配置协议。将示例来源替换成页面的实际协议、主机和端口。
+
+```java
+import org.apache.dubbo.config.nested.CorsConfig;
+
+// Configure the Triple ProtocolConfig before startup.
+CorsConfig cors = protocol.getTripleOrDefault().getRestOrDefault().getCorsOrDefault();
+cors.setAllowedOrigins(new String[] {"https://app.example.com"});
+cors.setAllowedMethods(new String[] {"POST"});
+cors.setAllowedHeaders(new String[] {
+    "content-type", "tri-protocol-version", "tri-service-group",
+    "tri-service-version", "tri-service-timeout"
+});
+```
+
+在 Network 面板确认 `OPTIONS` 和实际 `POST` 都返回匹配的 `Access-Control-Allow-Origin`。预检还应允许 POST 和请求中列出的头。只有 `Allow` 的 204 响应无法通过跨域检查。代理应在 RPC 路由之前处理预检，并按 `Origin` 区分缓存。
 
 ## 排查调用失败
 

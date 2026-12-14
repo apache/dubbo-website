@@ -17,7 +17,18 @@ Whether in daily development and testing environments or in pre-production envir
 
 Using Dubbo's tag routing capability allows for very flexible traffic isolation. It can separately isolate a specific application in a cluster or an entire microservice cluster; it can statically mark the isolation environment during deployment or dynamically isolate part of the machine environment through rules during runtime.
 
-> Note: Tag routing is a strictly isolated traffic system. For the same application, once tagged, this subset of addresses is isolated, and only requests with corresponding tags can access this address subset. This subset will not accept traffic without tags or with different tags. For example, if we tag an application and divide it into tag-a, tag-b, and no tag subsets, the traffic accessing this application will either route to tag-a (when request context dubbo.tag=tag-a), or to tag-b (dubbo.tag=tag-b), or to the no tag subset (dubbo.tag not set), without mixing traffic.
+> Untagged traffic stays on untagged instances. Specify whether a tagged request may fall back when its target set is empty.
+
+## Set several static tags on one provider
+
+On the 3.3 development branch, order comma-separated values in the provider's `dubbo.tag` parameter. The consumer still requests one tag. Suppose A declares `gray,blue`, B declares `blue,gray` and C has no tag. A request for `gray` prefers A. B is eligible only if A is absent from the candidates. Only the earliest nonempty tier participates. An ordinary untagged request selects C.
+
+```java
+RpcContext.getClientAttachment().setAttachment("dubbo.tag", "gray");
+RpcContext.getClientAttachment().setAttachment("dubbo.force.tag", "true");
+```
+
+Set these attachments before calling the service. By default a miss across all tiers can fall back to untagged providers. Set `dubbo.force.tag` to `true` for strict isolation. Dynamic tag rules retain their own address matching logic.
 
 ## Before You Begin
 
@@ -136,4 +147,3 @@ To avoid affecting other tasks, delete or disable the recently configured traffi
 In addition to the dynamic environment division demonstrated in this example, you can also specify the traffic tag of the instance during deployment using a special key `dubbo.provider.tag`. This means that when the instance starts successfully, it has already been automatically classified into a traffic environment. Specific configuration methods can be found in the description of [Tag Routing](/en/overview/core-features/traffic/tag-rule/).
 
 Generally, the transmission of `dubbo.tag` traffic tags relies on the help of full-link tracing tools. Dubbo will only be responsible for point-to-point tag transmission between A and B. In the example, this transmission effect is achieved by repeatedly setting it before each point-to-point RPC call. In practice, full-link gray often automatically starts once the tag is set in the full-link context; we only need to extend the Dubbo Filter to read the tag label from the full-link tool context and set it in the Dubbo context to achieve automatic transmission of the full-link in Dubbo. For concrete details, refer to the [Dubbo Link Tracking Integration Example](../../observability). Additionally, aside from RPC calls, other foundational products in the microservices system also need to rely on the full-link context to ensure the transmission of gray identification, ensuring a complete traffic isolation environment.
-

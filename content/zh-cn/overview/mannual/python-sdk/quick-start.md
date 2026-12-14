@@ -4,238 +4,92 @@ aliases:
     - /zh-cn/docs3-v2/python-sdk/quick-start/
     - /zh/overview/quickstart/python/
     - /zh-cn/overview/quickstart/python/
-description: Dubbo-python 快速开始
+description: 使用 asyncio 和 Dubbo 协议在本机完成第一次 RPC
 linkTitle: 快速开始
-title: 快速开始
+title: 用 Python 发布和调用第一个服务
 type: docs
 weight: 1
 ---
 
-本指南将通过一个简单的工作示例帮助您开始使用 Python 中的 Dubbo，在此查看完整[示例](https://github.com/apache/dubbo-python/tree/main/samples/helloworld)。
+用两个 Python 进程在本机调用 `example.Greeter`。本例用 Dubbo 协议和内置的 Hessian 2，直接连接提供者，无需注册中心。
 
-## 1 前置条件
+## 安装
 
-- Python 3.11 或更高版本
-- 合适的`pip` 版本
+本手册对应 [dubbo-python main](https://github.com/apache/dubbo-python/tree/main) 的新版 Beta API，要求 Python 3.11 或更高版本。使用以下源码安装方式可获得本手册使用的配置和 Triple 功能。若从 PyPI 安装 `apache-dubbo`，请先核对版本是否包含这些 API。
 
-## 2 安装Dubbo-python
+```sh
+git clone --branch main https://github.com/apache/dubbo-python.git
+cd dubbo-python
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install .
+```
 
-- 直接安装
+## 定义服务
 
-  ```sh
-  pip install apache-dubbo
-  ```
-
-- 从源码安装
-
-  ```sh
-  git clone https://github.com/apache/dubbo-python.git
-  cd dubbo-python && pip install .
-  ```
-
-  
-
-## 3 构建Dubbo服务
-
-构建Dubbo Server
+在同一目录保存以下三个文件。`greeter.py` 是双方共享的契约。装饰器中的全限定名标识远端接口，类型标注描述参数和返回值。
 
 ```python
+import typing
 import dubbo
-from dubbo.configs import ServiceConfig
-from dubbo.proxy.handlers import RpcMethodHandler, RpcServiceHandler
 
-class UnaryServiceServicer:
-    def say_hello(self, message: bytes) -> bytes:
-        print(f"Received message from client: {message}")
-        return b"Hello from server"
-
-def build_service_handler():
-    # build a method handler
-    method_handler = RpcMethodHandler.unary(
-        method=UnaryServiceServicer().say_hello, method_name="unary"
-    )
-    # build a service handler
-    service_handler = RpcServiceHandler(
-        service_name="org.apache.dubbo.samples.HelloWorld",
-        method_handlers=[method_handler],
-    )
-    return service_handler
-
-if __name__ == "__main__":
-    # build service config
-    service_handler = build_service_handler()
-    service_config = ServiceConfig(
-        service_handler=service_handler, host="127.0.0.1", port=50051
-    )
-    # start the server
-    server = dubbo.Server(service_config).start()
-
-    input("Press Enter to stop the server...\n")
+@dubbo.service("example.Greeter")
+class Greeter(typing.Protocol):
+    async def greet(self, name: str) -> str: ...
 ```
 
-构建Dubbo Client
+## 启动提供者
+
+在 `server.py` 中注册实现。进入 `async with` 时启动应用，按 Ctrl+C 退出时由应用关闭监听并清理资源。
 
 ```python
-import dubbo
-from dubbo.configs import ReferenceConfig
+import asyncio
+from dubbo import Dubbo
+from dubbo.config import ApplicationConfig, ProtocolConfig
+from greeter import Greeter
 
-class UnaryServiceStub:
-    def __init__(self, client: dubbo.Client):
-        self.unary = client.unary(method_name="unary")
+class Hello(Greeter):
+    async def greet(self, name: str) -> str:
+        return f"Hello, {name}!"
 
-    def say_hello(self, message: bytes) -> bytes:
-        return self.unary(message)
-
-if __name__ == "__main__":
-    # Create a client
-    reference_config = ReferenceConfig.from_url(
-        "tri://127.0.0.1:50051/org.apache.dubbo.samples.HelloWorld"
+async def main():
+    app = Dubbo(
+        application=ApplicationConfig(name="greeter-provider"),
+        protocols={"dubbo": ProtocolConfig(host="127.0.0.1", port=20880)},
     )
-    dubbo_client = dubbo.Client(reference_config)
-    unary_service_stub = UnaryServiceStub(dubbo_client)
+    app.export(Hello())
+    async with app:
+        await app.serve_forever()
 
-    # Call the remote method
-    result = unary_service_stub.say_hello(b"Hello from client")
-    print(result)
+asyncio.run(main())
 ```
 
-## 4 运行Dubbo 服务
+执行 `python server.py`，保持这个终端运行。这里只监听本机回环地址。
 
-切换到快速开始示例目录
+## 发起调用
 
-```bash
-cd samples/helloworld
-```
-
-运行Server
-
-```bash
-python server.py
-```
-
-运行Client
-
-```bash
-python client.py
-```
-
-## 5 源码解读
-
-### 5.1 暴露服务
-
-首先我们需要定义和编写需要暴露的服务方法，如下所示：
+将以下代码保存为 `client.py`。在第二个终端进入同一目录，激活同一个虚拟环境，执行 `python client.py`。
 
 ```python
-class UnaryServiceServicer:
-    def say_hello(self, message: bytes) -> bytes:
-        print(f"Received message from client: {message}")
-        return b"Hello from server"
+import asyncio
+from dubbo import Dubbo
+from greeter import Greeter
+
+async def main():
+    app = Dubbo()
+    greeter = app.refer(Greeter, url="dubbo://127.0.0.1:20880")
+    async with app:
+        print(await greeter.greet("Ada"))
+
+asyncio.run(main())
 ```
 
-接下来，我们需要使用 `RpcMethodHandler` 的构建方法（`unary`、`client_stream`、`server_stream`、`bi_stream`）构建需要暴露的方法及其属性，其参数包括：
+看到 `Hello, Ada!` 即完成一次 RPC。连接被拒绝时检查提供者是否仍在运行、20880 端口是否被占用。找不到服务时核对接口全名、协议、分组和版本。
 
-- `callable_method`：方法本身
-- `method_name`：暴露的方法名，默认为自身方法名
-- `request_deserializer`：请求（或称方法参数）的反序列化函数（默认不反序列化，即直接返回 `bytes`）
-- `response_serializer`：响应（或称返回值）的序列化函数（如果不设置，需要确保返回值必须是 `bytes`、`bytearray` 或 `memoryview`）
+## 从早期示例迁移
 
-如果我们的方法参数和返回值均为 `bytes`，则可以得到一个最简的 `RpcMethodHandler`，如下所示：
+- 用带类型的契约和 `app.export(实现对象)` 注册服务，用 `app.refer(契约)` 获取代理。先声明再进入应用上下文，在上下文内 `await` 调用。已有事件循环的 Web 应用可以在其启动和关闭阶段管理一个应用实例。
+- 旧版生成的 stub 需用新的 [Protobuf 插件](../streaming/) 从原始 IDL 重新生成。使用 `tri://` 时也要在提供者启用 Triple。
+- 将直连改为[注册中心发现](../service-discovery/)，或在同一个端口上[选择不同的 Triple 编码](../custom-serialization/)。
 
-```python
-method_handler = RpcMethodHandler.unary(
-        method=UnaryServiceServicer().say_hello, method_name="unary"
-    )
-```
-
-接下来，我们需要使用 `RpcServiceHandler` 构建需要暴露的服务，其参数包括：
-
-- `service_name`：暴露的服务名
-- `method_handlers`：该服务对应的方法集合 - `List[RpcMethodHandler]`
-
-因此，我们可以得到以下 `RpcServiceHandler`：
-
-```python
-service_handler = RpcServiceHandler(
-        service_name="org.apache.dubbo.samples.HelloWorld",
-        method_handlers=[method_handler],
-    )
-```
-
-最后，我们需要配置 `ServiceConfig`，传入之前的 `RpcServiceHandler` 以及需要暴露的地址（`host`）、端口（`port`）、所使用的协议（`protocol`）等信息。然后将其传入 `dubbo.Server`，就能成功暴露一个服务。如下所示：
-
-```python
-service_config = ServiceConfig(
-        service_handler=service_handler, host="127.0.0.1", port=50051
-    )
-# start the server
-server = dubbo.Server(service_config).start()
-```
-
-### 5.2 引用服务
-
-要引用对应 Server 的服务，我们首先需要配置 `ReferenceConfig`，其参数如下：
-
-- `protocol`：Server 使用的通信协议，例如 `tri`（Triple）等。
-- `service`：引用的服务名。
-- `host`：服务地址。
-- `port`：服务端口。
-
-此外，我们还可以通过 `ReferenceConfig.from_url` 自动解析 URL 字符串来配置 `ReferenceConfig`。之后，我们就能创建一个 `dubbo.Client` 了。
-
-如下所示：
-
-```python
-reference_config = ReferenceConfig.from_url(
-        "tri://127.0.0.1:50051/org.apache.dubbo.samples.HelloWorld"
-    )
-dubbo_client = dubbo.Client(reference_config)
-```
-
-接下来，我们可以使用 `dubbo.Client` 的 `unary`、`client_stream`、`server_stream` 和 `bi_stream` 方法构建并调用服务。这些方法的参数如下：
-
-- `method_name`：引用的方法名。
-- `request_serializer`：请求（或称方法参数）的序列化函数（如果不设置，需要确保返回值是 `bytes`、`bytearray` 或 `memoryview`）。
-- `response_deserializer`：响应（或称返回值）的反序列化函数（默认不反序列化，即直接返回 `bytes`）。
-
-此时，我们就能利用上述方法返回的 `RpcCallable` 对象完成服务的调用。如下所示：
-
-```python
-class UnaryServiceStub:
-    def __init__(self, client: dubbo.Client):
-        self.unary = client.unary(method_name="unary")
-
-    def say_hello(self, message: bytes) -> bytes:
-        return self.unary(message)
-```
-
-## 6 更多示例
-
-{{< blocks/section color="white" height="auto">}}
-<div class="td-content list-page">
-    <div class="lead"></div><header class="article-meta">
-    </header><div class="row">
-    <div class="col-sm col-md-6 mb-4">
-        <div class="h-100 card shadow" href="#">
-            <div class="card-body">
-                <h4 class="card-title">
-                     <a href='{{< relref "../../mannual/python-sdk/custom-serialization/" >}}'>自定义序列化</a>
-                </h4>
-                <p>Dubbo-python 自定义序列化</p>
-            </div>
-        </div>
-    </div>
-    <div class="col-sm col-md-6 mb-4">
-        <div class="h-100 card shadow" href="#">
-            <div class="card-body">
-                <h4 class="card-title">
-                     <a href='{{< relref "../../mannual/python-sdk/streaming/" >}}'>Streaming 通信模式</a>
-                </h4>
-                <p>Dubbo-python 实现 Streaming 通信模型</p>
-            </div>
-        </div>
-    </div>
-</div>
-<hr>
-</div>
-
-{{< /blocks/section >}}
+[完整的双进程示例](https://github.com/apache/dubbo-python/tree/main/samples/basics/01_hello_world)

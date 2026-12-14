@@ -9,6 +9,8 @@ type: docs
 weight: 1
 ---
 
+使用含相应命令的 3.3 开发分支时，可在本机查询 [RPC 和服务发现诊断](../../../tasks/observability/rpc-diagnostics/)，使用原生 Istio 模块的应用还可查询 [xDS 状态](../../../tasks/mesh/xds-operations/)。
+
 
 ## 如何使用
 QoS 提供了一些启动参数，来对启动进行配置，他们主要包括：
@@ -208,4 +210,4 @@ dubbo.application.qos-port=33333
 dubbo.application.qos-accept-foreign-ip=false
 dubbo.application.qos-accept-foreign-ip-whitelist=123.12.10.13, 132.12.10.13/24
 dubbo.application.qos-anonymous-access-permission-level=NONE
-
+```

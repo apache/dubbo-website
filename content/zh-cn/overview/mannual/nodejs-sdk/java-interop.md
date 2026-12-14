@@ -6,6 +6,8 @@ type: docs
 weight: 3
 ---
 
+对支持显式 Content-Type 的 Java 提供者，可按方法选择分帧 JSON、Wrapper 或固定 Hessian2。见[消息格式与滚动升级](../content-type/)。以下默认用法适用于兼容旧版的调用。
+
 Dubbo Java 3.3 与 Node.js 共用 Dubbo 的[应用级服务发现](../service-discovery/)。根据提供者的服务定义选择调用方式。
 
 | 模式 | 契约与编码 | 支持的调用方向 |

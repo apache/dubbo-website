@@ -220,3 +220,24 @@ Access via HTTP request for JSON format result:
 
 > It is advisable to pay attention to the results of `serializeWarnedClasses` in a timely manner to determine if an attack is occurring.
 
+## Observe resolved classes
+
+On the 3.3 development branch, register an observer on the `FrameworkModel` used by the default class checker. Sample a test call to inspect the class names actually resolved.
+
+```java
+import java.util.function.Consumer;
+import org.apache.dubbo.common.utils.SerializeSecurityManager;
+import org.apache.dubbo.rpc.model.FrameworkModel;
+
+SerializeSecurityManager manager = FrameworkModel.defaultModel()
+        .getBeanFactory().getBean(SerializeSecurityManager.class);
+Consumer<Class<?>> observer = type -> System.out.println(type.getName());
+manager.addResolvedClassObserver(observer);
+try {
+    // Exercise the deserialization path here.
+} finally {
+    manager.removeResolvedClassObserver(observer);
+}
+```
+
+Each successful non-primitive check supplies class metadata. Observation leaves the admission decision unchanged. Select the appropriate framework in a multi-framework process. Callbacks run on the calling thread. The example prints names for illustration. Avoid blocking I/O in application callbacks and remove the same observer afterwards.

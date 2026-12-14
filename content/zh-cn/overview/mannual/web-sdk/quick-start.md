@@ -78,3 +78,5 @@ console.log(reply.sentence);
 ```
 
 在界面的取消操作中调用 `controller.abort()`，捕获异常后可用 `DubboError.from(error)` 读取状态码。gRPC-Web 请求头、流式调用、反向代理和 CORS 配置见[浏览器传输与部署](../deployment/)。
+
+浏览器还可以为单次一元调用[切换 JSON 和 Protobuf](../deployment/#content-type)，并在 Network 面板核对传输格式。

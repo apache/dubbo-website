@@ -221,3 +221,25 @@ dubbo>
 ```
 
 > 建议及时关注 `serializeWarnedClasses` 的结果，通过返回结果是否非空来判断是否受到攻击。
+
+## 观察实际解析的类型
+
+在 3.3 开发分支上，可给默认类型检查器所在的 `FrameworkModel` 注册观察者。在测试环境对目标调用做一次采样，核对实际加载的类名。
+
+```java
+import java.util.function.Consumer;
+import org.apache.dubbo.common.utils.SerializeSecurityManager;
+import org.apache.dubbo.rpc.model.FrameworkModel;
+
+SerializeSecurityManager manager = FrameworkModel.defaultModel()
+        .getBeanFactory().getBean(SerializeSecurityManager.class);
+Consumer<Class<?>> observer = type -> System.out.println(type.getName());
+manager.addResolvedClassObserver(observer);
+try {
+    // Exercise the deserialization path here.
+} finally {
+    manager.removeResolvedClassObserver(observer);
+}
+```
+
+每次成功检查非基本类型时回调一次，参数只有类元数据。此观察不会改变准入结果。多框架进程选择目标框架实例。回调在调用线程执行，示例仅演示输出，实际使用时避免阻塞 I/O，完成后移除同一个观察者。

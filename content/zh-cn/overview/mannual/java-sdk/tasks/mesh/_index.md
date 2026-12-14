@@ -11,6 +11,8 @@ type: docs
 weight: 70
 ---
 
+使用 Java SDK 直接订阅 Istio 资源时，参阅[原生 xDS 接入](native-xds/)和[流量策略与故障排查](xds-operations/)。
+
 
 
 {{< blocks/section color="white" height="auto">}}

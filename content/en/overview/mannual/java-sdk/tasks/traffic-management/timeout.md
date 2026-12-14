@@ -71,3 +71,4 @@ The `side: provider` configuration will send the rule to the service provider in
 ## Cleanup
 To avoid affecting other tasks, delete or disable the timeout rule just configured through Admin.
 
+For late timeout notifications, see [timer firing, callback wait and provider duration](../../observability/rpc-diagnostics/).

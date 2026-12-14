@@ -1,183 +1,94 @@
 ---
 aliases:
     - /en/docs3-v2/python-sdk/custom-serialization/
-description: Dubbo Python Custom Serialization
-linkTitle: Custom Serialization
-title: Custom Serialization
+description: Select a Content-Type per service, method or call and register a custom IDL codec
+linkTitle: Triple codecs
+title: Choose a Triple representation and implement a codec
 type: docs
 weight: 2
 ---
 
-See the full [example here](https://github.com/apache/dubbo-python/tree/main/samples/serialization)
-
-Python is a dynamic language, and its flexibility makes it challenging to design a universal serialization layer as seen in other languages. Therefore, we have removed the "serialization layer" and left it to the users to implement (since users know the formats of the data they will pass).
-
-Serialization typically consists of two parts: serialization and deserialization. We have defined the types for these functions, and custom serialization/deserialization functions must adhere to these "formats."
-
-
-
-First, for serialization functions, we specify:
+Install the [main branch](../quick-start/). Save this as `orders.py`. Two applications share the process and communicate over a loopback port assigned by the OS. The first request uses a Hessian2 Wrapper. Only the second uses plain HTTP JSON. Run `python orders.py` and expect `order 42` followed by `order 43`.
 
 ```python
-# A function that takes an argument of any type and returns data of type bytes
-SerializingFunction = Callable[[Any], bytes]
+import asyncio
+import dubbo
+from dubbo.config import (
+    ApplicationConfig, MethodConfig, ProtocolConfig, ReferenceConfig, ServiceConfig,
+)
+
+@dubbo.service("example.Orders")
+class Orders:
+    @dubbo.method("getOrder")
+    async def get_order(self, number: str) -> str:
+        return "order " + number
+
+async def main():
+    server = dubbo.Dubbo(
+        application=ApplicationConfig(name="orders"),
+        protocols={"tri": ProtocolConfig(host="127.0.0.1", port=0)},
+    )
+    server.export(Orders(), config=ServiceConfig(
+        content_types=("application/grpc+proto", "application/triple+wrapper", "application/json"),
+    ))
+    async with server:
+        address = next(u for u in server.exported_urls if u.protocol == "tri")
+        client = dubbo.Dubbo(application=ApplicationConfig(name="checkout"))
+        orders = client.refer(Orders, url=str(address), config=ReferenceConfig(
+            content_type="application/triple+wrapper",
+            methods={"getOrder": MethodConfig(timeout=0.25, retries=0)},
+        ))
+        async with client:
+            print(await orders.get_order("42"))
+            with dubbo.outgoing(content_type="application/json"):
+                print(await orders.get_order("43"))
+
+asyncio.run(main())
 ```
 
-Next, for deserialization functions, we specify:
+## Match the representation to the contract
+
+| Content-Type | Body | Contract |
+| --- | --- | --- |
+| `application/grpc` or `application/grpc+proto` | Binary gRPC frames | Protobuf messages for IDL, legacy Wrapper for Java interfaces. The header alone cannot distinguish them |
+| `application/grpc+json` | JSON inside gRPC frames | ProtoJSON for IDL or unambiguous unary Java methods |
+| `application/json` | Unary HTTP POST | ProtoJSON for IDL or JSON arguments for Java methods |
+| `application/proto` | Unary HTTP POST | Bare Protobuf messages for IDL |
+| `application/triple+wrapper` | Wrapper carrying argument types and a serializer identifier | Unary Java interfaces with a shared serializer |
+| `application/triple+hessian2` | Hessian2 Wrapper without media parameters | Unary Java interfaces. Advertise this type separately |
+| `application/vnd.triple.<name>` | Custom unary HTTP POST | IDL with matching codecs installed on both peers |
+
+For Java JSON, send `[]` for zero arguments, the value itself for one, or an ordered array for several. A void result is `null`. Use Wrapper to disambiguate overloads by parameter type. Python uses Hessian2 for explicit Wrappers and accepts the historical `hessian4` identifier. The native Java client requires unary Protobuf methods for bare HTTP calls.
+
+## Restrict formats and roll out changes
+
+- The provider intersects `content_types` on `TripleConfig` (under `ProtocolConfig.triple`), `ProviderConfig`, `ServiceConfig` and `MethodConfig` with the contract. An empty intersection fails export. Explicit plain HTTP formats enable default mappings. Disabling REST or its default mapping removes those formats.
+- Consumers select `content_type` in descending priority from `dubbo.outgoing`, method, reference, consumer and Triple defaults. Key methods by wire name, here `getOrder`. The raw parameters are `tri.content-types` (comma-separated) and `tri.content-type`. Escape `+` as `%2B` in URL queries.
+- HTTP/2 is the default. For a JSON endpoint limited to HTTP/1.1 use `ReferenceConfig(http_version="1.1", content_type="application/json")`. Framed calls need a multiplexed transport.
+- Publish old and new formats together before switching callers. Discovery checks service, method and transport capabilities before balancing. Older instances without declarations can still serve default binary calls. Explicit Wrappers also require a Hessian2 declaration. No eligible instance results in a local `FAILED_PRECONDITION`. Direct URLs may lack metadata, so verify the peer first. There is no automatic resend in another format.
+
+## Implement an IDL codec
+
+Register this class on both peers before startup. Base64 makes the conversion of one Protobuf message easy to inspect. Use a unary method on a [generated IDL service](../streaming/). The Java interface above cannot use this extension.
 
 ```python
-# A function that takes an argument of type bytes and returns data of any type
-DeserializingFunction = Callable[[bytes], Any]
+import base64
+from dubbo.extension import extensions
+from dubbo.protocol.triple import TripleCodec
+
+class Base64Codec:
+    content_type = "application/vnd.triple.base64"
+
+    def encode(self, message):
+        return base64.b64encode(message.SerializeToString())
+
+    def decode(self, data, message_type):
+        raw = base64.b64decode(data, validate=True)
+        if base64.b64encode(raw) != data:
+            raise ValueError("invalid Base64")
+        return message_type.FromString(raw)
+
+extensions.register(TripleCodec, "base64", Base64Codec)
 ```
 
-Below, I'll demonstrate how to use custom functions with `protobuf` and `json`.
-
-
-
-### protobuf
-
-1. For defining and compiling `protobuf` files, please refer to the [protobuf tutorial](https://protobuf.dev/getting-started/pythontutorial/) for detailed instructions.
-
-2. Set `xxx_serializer` and `xxx_deserializer` in the client and server.
-
-   client
-
-   ```python
-   class GreeterServiceStub:
-       def __init__(self, client: dubbo.Client):
-           self.unary = client.unary(
-               method_name="sayHello",
-               request_serializer=greeter_pb2.GreeterRequest.SerializeToString,
-               response_deserializer=greeter_pb2.GreeterReply.FromString,
-           )
-   
-       def say_hello(self, request):
-           return self.unary(request)
-   
-   
-   if __name__ == "__main__":
-       reference_config = ReferenceConfig.from_url(
-           "tri://127.0.0.1:50051/org.apache.dubbo.samples.proto.Greeter"
-       )
-       dubbo_client = dubbo.Client(reference_config)
-   
-       stub = GreeterServiceStub(dubbo_client)
-       result = stub.say_hello(greeter_pb2.GreeterRequest(name="hello"))
-       print(result.message)
-   ```
-
-   server
-
-   ```python
-   def say_hello(request):
-       print(f"Received request: {request}")
-       return greeter_pb2.GreeterReply(message=f"{request.name} Dubbo!")
-   
-   
-   if __name__ == "__main__":
-       # build a method handler
-       method_handler = RpcMethodHandler.unary(
-           say_hello,
-           request_deserializer=greeter_pb2.GreeterRequest.FromString,
-           response_serializer=greeter_pb2.GreeterReply.SerializeToString,
-       )
-       # build a service handler
-       service_handler = RpcServiceHandler(
-           service_name="org.apache.dubbo.samples.proto.Greeter",
-           method_handlers={"sayHello": method_handler},
-       )
-   
-       service_config = ServiceConfig(service_handler)
-   
-       # start the server
-       server = dubbo.Server(service_config).start()
-   
-       input("Press Enter to stop the server...\n")
-   ```
-
-
-
-### Json
-
-`protobuf` does not fully illustrate how to implement custom serialization and deserialization because its built-in functions perfectly meet the requirements. Instead, I'll demonstrate how to create custom serialization and deserialization functions using `orjson`:
-
-1. Install `orjson`:
-
-   ```shell
-   pip install orjson
-   ```
-
-2. Define serialization and deserialization functions:
-
-   client
-
-   ```python
-   def request_serializer(data: Dict) -> bytes:
-       return orjson.dumps(data)
-   
-   
-   def response_deserializer(data: bytes) -> Dict:
-       return orjson.loads(data)
-   
-   
-   class GreeterServiceStub:
-       def __init__(self, client: dubbo.Client):
-           self.unary = client.unary(
-               method_name="unary",
-               request_serializer=request_serializer,
-               response_deserializer=response_deserializer,
-           )
-   
-       def say_hello(self, request):
-           return self.unary(request)
-   
-   
-   if __name__ == "__main__":
-       reference_config = ReferenceConfig.from_url(
-           "tri://127.0.0.1:50051/org.apache.dubbo.samples.serialization.json"
-       )
-       dubbo_client = dubbo.Client(reference_config)
-   
-       stub = GreeterServiceStub(dubbo_client)
-       result = stub.say_hello({"name": "world"})
-       print(result)
-   ```
-
-   server
-
-   ```python
-   def request_deserializer(data: bytes) -> Dict:
-       return orjson.loads(data)
-   
-   
-   def response_serializer(data: Dict) -> bytes:
-       return orjson.dumps(data)
-   
-   
-   def handle_unary(request):
-       print(f"Received request: {request}")
-       return {"message": f"Hello, {request['name']}"}
-   
-   
-   if __name__ == "__main__":
-       # build a method handler
-       method_handler = RpcMethodHandler.unary(
-           handle_unary,
-           request_deserializer=request_deserializer,
-           response_serializer=response_serializer,
-       )
-       # build a service handler
-       service_handler = RpcServiceHandler(
-           service_name="org.apache.dubbo.samples.HelloWorld",
-           method_handlers={"unary": method_handler},
-       )
-   
-       service_config = ServiceConfig(service_handler)
-   
-       # start the server
-       server = dubbo.Server(service_config).start()
-   
-       input("Press Enter to stop the server...\n")
-   ```
-   
-   
+Pass `ServiceConfig(content_types=("application/grpc+proto", Base64Codec.content_type))` on the provider and `ReferenceConfig(content_type=Base64Codec.content_type)` on the consumer. Packaged plugins use the `apache_dubbo.triple_codec` entry point group. The suffix must match `[a-z][a-z0-9-]{0,47}`. Allocate a new suffix for incompatible revisions. See the [cross-language example](https://github.com/apache/dubbo-python/blob/main/tests/interop/content_type.py) and [Java SPI](../../java-sdk/tasks/protocols/triple/content-type/).

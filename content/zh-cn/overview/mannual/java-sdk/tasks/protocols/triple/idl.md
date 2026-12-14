@@ -6,6 +6,8 @@ type: docs
 weight: 2
 ---
 
+使用 3.3 开发分支时，可按服务和方法配置[Triple 消息格式与跨语言互通](../content-type/)。
+
 ## 使用方式
 
 ### POM依赖
