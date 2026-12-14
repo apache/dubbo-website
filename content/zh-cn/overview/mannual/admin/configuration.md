@@ -108,7 +108,7 @@ engine:
 - `id` / `name`：引擎唯一标识与展示名称。
 - `type`：引擎类型，支持 `kubernetes`、`mock`。
 - `properties.kubeConfigPath`：Kubernetes 配置文件路径；在集群内以 Pod 运行时可不配置。
-- `properties.podWatchSelector`：Pod 监听过滤条件（Field/Label Selector），不填则监听全部 Pod。
+- `properties.podWatchSelector`：Pod 监听过滤条件（Kubernetes Field Selector，例如 `metadata.namespace=dubbo-samples-shop`），不填则监听全部 Pod。
 - `properties.dubboAppIdentifier`：识别 Pod 所属 Dubbo 应用名的规则，支持 `ByLabel`（`labelKey`）和 `ByAnnotation`（`annotationKey`）。
 - `properties.dubboRPCPortIdentifier`：识别 Pod 暴露的 Dubbo RPC 端口的规则，支持 `ByLabel` 和 `ByAnnotation`。
 - `properties.dubboDiscoveryIdentifier`：识别 Pod 所属注册中心（对应 `discovery[].id`）的规则，支持 `ByLabel` 和 `ByAnnotation`。
@@ -135,19 +135,18 @@ console:
       - password
     user: admin
     password: dubbo@2025
-    # 至少 32 字节的随机密钥，也可通过环境变量 DUBBO_ADMIN_SESSION_SECRET 注入
-    sessionSecret: "<at-least-32-byte-random-secret>"
+    # 建议留空并通过环境变量 DUBBO_ADMIN_SESSION_SECRET 注入不少于 32 字节的随机密钥
     sessionCookieSecure: false
     expirationTime: 3600
 ```
 
-- `port`（**必填**，默认 `8888`）：控制台 HTTP 监听端口（`1~65535`）。
-- `ginMode`（**必填**，默认 `release`）：Gin 运行模式，可选 `debug`、`release`、`test`。
+- `port`（**必填**，示例值 `8888`）：控制台 HTTP 监听端口（`1~65535`）。
+- `ginMode`（**必填**，示例值 `release`）：Gin 运行模式，可选 `debug`、`release`、`test`。
 - `auth.methods`（可选，默认 `["password"]`）：内置登录方式，目前支持 `password`（第三方登录通过 `auth.providers` 配置）。
 - `auth.user` / `auth.password`（启用 `password` 时**必填**）：控制台登录用户名与密码。
-- `auth.sessionSecret`（**必填**）：会话 Cookie 签名密钥，不少于 32 字节。留空时自动读取环境变量 `DUBBO_ADMIN_SESSION_SECRET`。
+- `auth.sessionSecret`（**必填**，或通过环境变量注入）：会话 Cookie 签名密钥，不少于 32 字节。仅在该字段留空时才会读取环境变量 `DUBBO_ADMIN_SESSION_SECRET`，在 Kubernetes 部署场景下建议省略该字段并由 Secret 注入环境变量。
 - `auth.sessionCookieSecure`（可选，默认 `false`）：是否为会话 Cookie 设置 `Secure` 标志（HTTPS 部署建议开启）。
-- `auth.expirationTime`（**必填**，默认 `7200`）：会话有效期（单位：秒，需在 `1 ~ 86399` 之间）。
+- `auth.expirationTime`（**必填**，示例值 `3600`）：会话有效期（单位：秒，需在 `1 ~ 86399` 之间）。
 
 ### 第三方单点登录（`console.auth.providers`）
 

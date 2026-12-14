@@ -82,6 +82,7 @@ Dubbo Admin 通过嵌入 Grafana Dashboard 展示应用维度的核心监控指�
 事件 Tab 以时间线形式汇总该应用相关的运行态与治理生命周期事件：
 
 - 同时聚合 Kubernetes Pod 事件（镜像拉取、容器创建、启动、终止等）与注册中心事件（实例注册、下线、元数据更新）；
+- 查看 Kubernetes Pod 事件需要 Dubbo Admin 的 ServiceAccount 具备核心 API 组 `events` 资源的 `list`/`watch` 权限（最新部署清单已内置）；
 - 支持按「全部 / 正常 / 告警」分类筛选；其中 Kubernetes 事件默认由集群保留 1 小时，过期事件不会持久化存储。
 
 <img style="display:block;max-width:min(800px, 100%);height:auto;margin:12px 0;" alt="application-event" src="/imgs/v3/reference/admin/console-new/application/application-event.png"/>

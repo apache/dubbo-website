@@ -37,10 +37,10 @@ cd dubbo-admin
 
 ### 2. 构建并推送 Dubbo Admin 镜像
 
-> **为什么需要自己构建镜像？** 当前官方镜像更新较慢，建议基于仓库最新源码（如最新 tag `0.7.0-pre` 或当前默认分支）自行构建镜像并指定版本标签。
+> **为什么需要自己构建镜像？** 当前官方镜像更新较慢，建议基于仓库默认分支（`develop`）最新源码自行构建镜像，并通过 `DUBBO_ADMIN_IMAGE` 指定显式的自定义版本标签。
 
 ```sh
-# 请替换为你自己的镜像仓库地址和版本标签（例如 0.7.0-pre 或自定义标签）
+# 请替换为你自己的镜像仓库地址和自定义版本标签（例如 dev-20261214）
 export DUBBO_ADMIN_IMAGE=<your-registry>/dubbo-admin:<tag>
 
 docker build -t "$DUBBO_ADMIN_IMAGE" .
@@ -176,20 +176,26 @@ kubectl port-forward -n dubbo-samples-shop service/shop-frontend 8080:8080
 
 ## 卸载
 
-按与部署相反的顺序清理：
+按与部署相反的顺序清理本次示例创建的资源：
 
 ```sh
 # 示例商城
-kubectl delete -f release/kubernetes/dubbo-samples-shop/dubbo-samples-shop-all.yaml
+kubectl delete -f release/kubernetes/dubbo-samples-shop/dubbo-samples-shop-all.yaml --ignore-not-found
 
-# 监控组件（如果部署过）
-kubectl delete -f release/kubernetes/monitoring --ignore-not-found --recursive
+# 监控组件（如果部署过；不含 setup/ 中的命名空间和集群级 CRD）
+kubectl delete -f release/kubernetes/monitoring/ --ignore-not-found
 
 # Dubbo Admin 和 Nacos
-kubectl delete -f release/kubernetes/dubbo-system/
-kubectl delete secret dubbo-admin-auth -n dubbo-system
-kubectl delete namespace dubbo-system
+kubectl delete -f release/kubernetes/dubbo-system/ --ignore-not-found
+kubectl delete secret dubbo-admin-auth -n dubbo-system --ignore-not-found
+kubectl delete namespace dubbo-system --ignore-not-found
 ```
+
+> **仅适用于独占演示/测试集群**：如果确认集群中没有其他业务共用 Prometheus Operator 及 `monitoring` 命名空间，可按需额外清理 `setup/` 下的命名空间与集群级 CRD（在共享集群中删除这些 CRD 会连带删除其他命名空间的 `ServiceMonitor`、`PrometheusRule` 等资源）：
+>
+> ```sh
+> kubectl delete -f release/kubernetes/monitoring/setup/ --ignore-not-found
+> ```
 
 ## What's Next
 

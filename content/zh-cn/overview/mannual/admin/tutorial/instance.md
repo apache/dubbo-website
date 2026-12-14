@@ -53,7 +53,7 @@ weight: 2
 
 事件 Tab 以时间线形式展示仅与当前实例关联的生命周期事件：
 
-- 涵盖该 Pod 的 Kubernetes 调度、镜像拉取、启停事件，以及注册中心的实例注册、下线与元数据变更事件；
+- 涵盖该 Pod 的 Kubernetes 调度、镜像拉取、启停事件，以及注册中心的实例注册、下线与元数据变更事件（查看 Pod 事件需确保 Dubbo Admin 具备 `events` 资源的 `list`/`watch` 权限，最新部署清单已内置）；
 - 支持按「全部 / 正常 / 告警」筛选，便于快速复盘单实例重启、探针失败或流量摘除过程。
 
 <img style="display:block;max-width:min(800px, 100%);height:auto;margin:12px 0;" alt="instance-event" src="/imgs/v3/reference/admin/console-new/instance/instance-event.png"/>

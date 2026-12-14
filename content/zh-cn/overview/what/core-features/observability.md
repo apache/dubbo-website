@@ -31,7 +31,7 @@ Admin 控制台可视化展示了集群中的应用、服务、实例及依赖�
 <img style="display:block;max-width:min(800px, 100%);height:auto;margin:12px 0;" alt="Admin 效果图" src="/imgs/v3/reference/admin/console-new/application/application-metric.png"/>
 
 * [Dubbo Admin 控制台操作手册](/zh-cn/overview/mannual/admin/)
-* [Admin 部署与效果演示](../../mannual/java-sdk/tasks/observability/console/)
+* [Admin 部署与效果演示](/zh-cn/overview/mannual/java-sdk/tasks/observability/console/)
 
 ## Metrics
 Dubbo 运行时统计了包括 qps、rt、调用总数、成功数、失败数，失败原因统计等在内的核心服务指标，同时，为了更好的监测服务运行状态，Dubbo 还提供了对核心组件状态的监控，如线程池数量、服务健康状态等。
