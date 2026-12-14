@@ -3,10 +3,10 @@ description: 通过实例和方法签名执行调用，验证 Triple 反射、�
 linkTitle: 服务调试与路由
 title: 在 Admin 中调试服务和验证路由
 type: docs
-weight: 7
+weight: 6
 ---
 
-本页适用 [Dubbo Admin develop](https://github.com/apache/dubbo-admin/tree/develop) 的 Vue 3 控制台。服务调试会调用真实实例。请在测试环境选择无副作用的方法，先核对当前 Mesh、服务分组和版本。
+服务调试会调用真实实例。请在测试环境选择无副作用的方法，先核对当前 Mesh、服务分组和版本。
 
 ## 调用一个方法
 

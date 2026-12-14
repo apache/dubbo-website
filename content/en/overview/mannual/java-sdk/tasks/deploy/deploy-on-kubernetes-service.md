@@ -1,46 +1,27 @@
 ---
-aliases:
-    - /en/overview/tasks/deploy/deploy-on-vm/
-    - /en/overview/tasks/deploy/deploy-on-vm/
-description: "Deploying Dubbo applications to a Service Mesh based on Kubernetes Service and control plane."
-linkTitle: Service Mesh
-title: Deploying Dubbo Applications to a Virtual Machine Environment
+title: Deploy Dubbo with Kubernetes Services and xDS
+linkTitle: Kubernetes Services and xDS
+description: Use Kubernetes discovery with Dubbo Admin and Istio and configure application probes.
 type: docs
 weight: 3
 ---
-This model maps Dubbo Service to the concept of `Kubernetes Service`, eliminating the need for traditional registries like Nacos, with the Kubernetes APISERVER taking on the role of the registry.
 
-<img src="/imgs/v3/manual/java/tutorial/kubernetes/kubernetes-service.png" style="max-width:650px;height:auto;" />
+Providers and consumers declare their interfaces through the Dubbo SDK. The controller manages Kubernetes Services and tracks ready endpoints. Istiod distributes discovery and routing configuration through xDS. A separate Nacos registry is optional.
 
-## Install Control Plane
-In this model, we need to install `dubbo-control-plane`
-> Should it work with istio (providing xds push capability), or should dubbo-control-plane implement the xds server itself?
+## Install and verify the control plane
 
-```yaml
-dubboctl manifests install --profile=control-plane
+[Download and extract Dubbo Admin](/en/overview/reference/setup/install/). Use the Kubernetes profile on a new cluster. If Admin is already installed, continue to application enrollment.
+
+```sh
+./install.sh --profile kubernetes --timeout 15m
+./dubbo-admin status
 ```
 
-## Deploy Application
-### Package Image
-### Define YAML
-Please refer to dubbo-samples for examples.
+## Onboard applications
 
-```yaml
-kind: service
-```
+Follow [Java application onboarding](/en/overview/mannual/control-plane/applications/) to include `dubbo-xds` on both sides, remove explicit registry settings and deploy workloads with `app` and `version` labels in the dedicated namespace. Check [interface bindings](/en/overview/mannual/control-plane/search/) to see which service each consumer resolved.
 
-```yaml
-kind: deployment
-```
-
-### Graceful Shutdown
-
-Configure probe
-Configure pre-stop
-
-### Observe Service Status
-
-## Differences with Service Mesh
+The following probes are optional application health checks. Before using them, enable the corresponding QoS HTTP endpoints and restrict access. Verify discovery and routing with a real request after the health checks succeed.
 
 ## Feature Description
 [Pod Lifecycle](https://kubernetes.io/zh/docs/concepts/workloads/pods/pod-lifecycle/) is closely related to service scheduling. By implementing Kubernetes official probes, Dubbo3 and the entire application's lifecycle can be affected throughout the Pod's lifecycle through health checks, which can be configured using liveness probe and readiness probe.

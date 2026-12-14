@@ -1,15 +1,15 @@
 ---
 aliases:
   - /en/overview/reference/admin/mock/
-  - /en/overview/reference/admin/mock/
 description: ""
-linkTitle: Service Mock
+linkTitle: Service mock (legacy)
 no_list: true
 title: Introduction to Admin Service Mock Functionality
 type: docs
-weight: 4
-working_in_progress: true
+weight: 10
 ---
+
+> This page describes the legacy console. For managed applications see [xDS traffic management](../governance/).
 
 The mock functionality is designed to enhance the efficiency of microservices development and testing. It can short circuit remote calls initiated by the consumer side and return pre-set mock values in advance, allowing the consumer to continue development and testing even when no provider is available. Additionally, mocking can be used for quickly simulating test data responsible for return values and simulating server exceptions.
 

@@ -3,10 +3,10 @@ description: Invoke a selected signature and instance, use Triple reflection and
 linkTitle: Service debugging and routing
 title: Debug services and verify routing in Admin
 type: docs
-weight: 7
+weight: 6
 ---
 
-This guide targets the Vue 3 console on [Dubbo Admin develop](https://github.com/apache/dubbo-admin/tree/develop). Debugging calls a real instance. Select a side-effect-free method in a test environment and confirm the mesh, service group and version first.
+Debugging calls a real instance. Select a side-effect-free method in a test environment and confirm the mesh, service group and version first.
 
 ## Invoke a method
 

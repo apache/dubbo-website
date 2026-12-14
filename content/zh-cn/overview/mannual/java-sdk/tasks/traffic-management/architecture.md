@@ -9,6 +9,8 @@ type: docs
 weight: 1
 ---
 
+> 本文中的商城示例使用随示例提供的旧版 Admin 和端口。使用独立安装的新版控制台时，请按[安装与登录指南](/zh-cn/overview/reference/setup/install/)访问 8888 端口。托管服务的流量规则见 [xDS 服务治理](/zh-cn/overview/mannual/control-plane/governance/)。
+
 此任务基于一个简单的线上商城微服务系统演示了 Dubbo 的流量管控能力。
 
 {{% alert title="注意" color="warning" %}}
