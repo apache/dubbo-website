@@ -1,91 +1,344 @@
-<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Admin 控制台操作手册 on Apache Dubbo</title><link>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/</link><description>Recent content in Admin 控制台操作手册 on Apache Dubbo</description><generator>Hugo</generator><language>zh-cn</language><atom:link href="https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/index.xml" rel="self" type="application/rss+xml"/><item><title>Admin 整体架构与安装步骤</title><link>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/architecture/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/architecture/</guid><description>&lt;p&gt;回顾 &lt;a href="../../../what/overview/"&gt;Dubbo 服务治理体系的总体架构&lt;/a&gt;，Admin 是服务治理控制面中的一个核心组件，负责微服务集群的服务治理、可视化展示等。&lt;/p&gt;
-&lt;h2 id="admin-部署架构"&gt;Admin 部署架构&lt;/h2&gt;
-&lt;p&gt;&lt;img src="https://dubbo.apache.org/imgs/v3/reference/admin/admin-core-components.png" alt="admin-core-components.png"&gt;&lt;/p&gt;
-&lt;p&gt;总体上来说，Admin 部署架构分为以下几个部分：&lt;/p&gt;
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Dubbo Admin 控制台使用指南 on Apache Dubbo</title><link>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/</link><description>Recent content in Dubbo Admin 控制台使用指南 on Apache Dubbo</description><generator>Hugo</generator><language>zh-cn</language><atom:link href="https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/index.xml" rel="self" type="application/rss+xml"/><item><title>按环境和组件安装 Dubbo Admin</title><link>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/profiles/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/profiles/</guid><description>&lt;p&gt;从&lt;a href="../../../reference/setup/install/"&gt;一键安装&lt;/a&gt;下载并解压发行包。在同一个集群中，开发者可以只安装所需的组件，运维人员也可以复用已有的注册中心和监控平台。先选一套环境默认值，再调整组件和容量。以下命令均在解压目录执行。&lt;/p&gt;
+&lt;h2 id="选择单集群配置"&gt;选择单集群配置&lt;/h2&gt;
+&lt;table&gt;
+ &lt;thead&gt;
+ &lt;tr&gt;
+ &lt;th&gt;Profile&lt;/th&gt;
+ &lt;th style="text-align: right"&gt;副本数&lt;/th&gt;
+ &lt;th&gt;每个 Pod 的 CPU / 内存请求&lt;/th&gt;
+ &lt;th&gt;默认组件和用途&lt;/th&gt;
+ &lt;/tr&gt;
+ &lt;/thead&gt;
+ &lt;tbody&gt;
+ &lt;tr&gt;
+ &lt;td&gt;&lt;code&gt;minimal&lt;/code&gt;&lt;/td&gt;
+ &lt;td style="text-align: right"&gt;1&lt;/td&gt;
+ &lt;td&gt;50m / 96Mi&lt;/td&gt;
+ &lt;td&gt;用最少的组件开发 Kubernetes Service 应用&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;&lt;code&gt;dev&lt;/code&gt;&lt;/td&gt;
+ &lt;td style="text-align: right"&gt;1&lt;/td&gt;
+ &lt;td&gt;50m / 96Mi&lt;/td&gt;
+ &lt;td&gt;快速开发，带单机 Nacos&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;&lt;code&gt;default&lt;/code&gt;&lt;/td&gt;
+ &lt;td style="text-align: right"&gt;1&lt;/td&gt;
+ &lt;td&gt;100m / 128Mi&lt;/td&gt;
+ &lt;td&gt;不指定 Profile 时的配置，带单机 Nacos&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;&lt;code&gt;kubernetes&lt;/code&gt;&lt;/td&gt;
+ &lt;td style="text-align: right"&gt;1&lt;/td&gt;
+ &lt;td&gt;100m / 128Mi&lt;/td&gt;
+ &lt;td&gt;只用 Kubernetes 发现托管服务，禁用 Nacos&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;&lt;code&gt;demo&lt;/code&gt;&lt;/td&gt;
+ &lt;td style="text-align: right"&gt;1&lt;/td&gt;
+ &lt;td&gt;100m / 128Mi&lt;/td&gt;
+ &lt;td&gt;同时试用 Nacos、ZooKeeper、Prometheus、Grafana 和 Jaeger&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;&lt;code&gt;production&lt;/code&gt;&lt;/td&gt;
+ &lt;td style="text-align: right"&gt;2&lt;/td&gt;
+ &lt;td&gt;250m / 256Mi&lt;/td&gt;
+ &lt;td&gt;提供外部 Nacos 地址和凭据，或明确禁用 Nacos&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;表中资源请求适用于 Admin 和 Controller 的每个副本，不能作为整个集群的容量估算。CLI 默认同时安装 Istio。生产配置至少两个副本，使用 PodDisruptionBudget 和跨节点分布策略。自行安装的 Istio 需要单独配置可用性。&lt;/p&gt;</description></item><item><title>选择 Dubbo Admin 的安装方式</title><link>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/architecture/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/architecture/</guid><description>&lt;p&gt;第一次安装请从&lt;a href="../../../reference/setup/install/"&gt;一键安装与验证&lt;/a&gt;开始。以下命令都在解压后的发布包目录执行。选择一个工具管理同一套安装，后续升级和卸载也使用它。&lt;/p&gt;
+&lt;table&gt;
+ &lt;thead&gt;
+ &lt;tr&gt;
+ &lt;th&gt;环境&lt;/th&gt;
+ &lt;th&gt;入口&lt;/th&gt;
+ &lt;th&gt;谁管理 Istio&lt;/th&gt;
+ &lt;th&gt;如何验证&lt;/th&gt;
+ &lt;/tr&gt;
+ &lt;/thead&gt;
+ &lt;tbody&gt;
+ &lt;tr&gt;
+ &lt;td&gt;空集群&lt;/td&gt;
+ &lt;td&gt;&lt;code&gt;./install.sh&lt;/code&gt;&lt;/td&gt;
+ &lt;td&gt;Dubbo CLI&lt;/td&gt;
+ &lt;td&gt;安装时自动验证，之后用 &lt;code&gt;dubbo-admin verify&lt;/code&gt;&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;已有 Istio&lt;/td&gt;
+ &lt;td&gt;&lt;code&gt;./install.sh --set istio.mode=existing&lt;/code&gt;&lt;/td&gt;
+ &lt;td&gt;原有运维工具&lt;/td&gt;
+ &lt;td&gt;CLI 检查注入配置并运行示例调用&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;已有 Istio，使用 Helm 管理发布&lt;/td&gt;
+ &lt;td&gt;&lt;code&gt;helm upgrade --install&lt;/code&gt;&lt;/td&gt;
+ &lt;td&gt;原有运维工具&lt;/td&gt;
+ &lt;td&gt;检查就绪状态并运行 &lt;code&gt;verify-demo.sh&lt;/code&gt;&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;CLI 与 Helm 共享&lt;a href="../profiles/"&gt;环境配置和组件选项&lt;/a&gt;。可同时管理传统 Nacos 和 ZooKeeper 应用，也可以按需启用 Prometheus、Grafana、Jaeger，或指定已有服务地址。&lt;/p&gt;
+&lt;h2 id="各组件如何协作"&gt;各组件如何协作&lt;/h2&gt;
 &lt;ul&gt;
-&lt;li&gt;Admin 主进程，包括服务发现元数据管理、可视化控制台、安全认证策略管控、其他定制化服务治理能力等组件。&lt;/li&gt;
-&lt;li&gt;强依赖组件，包括 Mysql 数据库、注册/配置/元数据中心（可以是 Kubernetes、Nacos、Zookeeper 等）&lt;/li&gt;
-&lt;li&gt;可选依赖组件，包括 Prometheus、Grafana、Zipkin 等&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;dubbo-system&lt;/code&gt; 中的 Admin 提供控制台和治理 API。Controller 负责接入应用、汇总服务与实例、维护接口绑定，并把治理策略写成 Istio 资源。&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;dubbo-apps&lt;/code&gt; 中每个托管 Deployment 都会获得 &lt;code&gt;dubbo-agent&lt;/code&gt;。应用启动时，SDK 通过本地套接字声明自身提供和引用的接口。Controller 根据发现来源处理 Kubernetes Service、EndpointSlice、Nacos 实例或 &lt;a href="../profiles/"&gt;ZooKeeper 临时节点&lt;/a&gt;。&lt;/li&gt;
+&lt;li&gt;Istiod 从服务目录和路由资源生成 xDS 配置。Istio 的 &lt;code&gt;grpc-agent&lt;/code&gt; 模板为 Pod 提供引导配置与工作负载身份，Dubbo SDK 执行服务发现和路由。业务 RPC 在应用之间传输，控制台不转发请求。&lt;/li&gt;
 &lt;/ul&gt;
-&lt;h2 id="安装-admin"&gt;安装 Admin&lt;/h2&gt;
-&lt;h3 id="dubboctl-安装"&gt;Dubboctl 安装&lt;/h3&gt;
-&lt;h4 id="download"&gt;Download&lt;/h4&gt;
-&lt;p&gt;当前Dubboctl未正式发行，可按以下方式进行尝试。
-拉取Dubbo Admin并编译Dubboctl&lt;/p&gt;
-&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-shell" data-lang="shell"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;git clone https://github.com/apache/dubbo-admin.git
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#b58900"&gt;cd&lt;/span&gt; dubbo-admin/cmd/dubboctl
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;go build -o dubboctl .
-&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;将 dubboctl 放入可执行路径&lt;/p&gt;
-&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-shell" data-lang="shell"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;ln -s dubbo-admin/cmd/dubboctl/dubboctl /usr/local/bin/dubboctl
-&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;h4 id="install"&gt;Install&lt;/h4&gt;
-&lt;p&gt;安装过程会依次：&lt;/p&gt;
+&lt;h2 id="使用-helm-复用-istio"&gt;使用 Helm 复用 Istio&lt;/h2&gt;
+&lt;p&gt;本例使用 Istio 1.31.1、默认修订版和 Helm 3.19 或更高版本。确认已有 &lt;code&gt;networking.istio.io/v1&lt;/code&gt;、&lt;code&gt;security.istio.io/v1&lt;/code&gt; API 和可用的 &lt;code&gt;grpc-agent&lt;/code&gt; 注入模板。命名修订版需要把下面的 &lt;code&gt;istio-injection=enabled&lt;/code&gt; 换成 &lt;code&gt;istio.io/rev=修订名&lt;/code&gt;，不要同时设置两个标签。CLI 对应选项为 &lt;code&gt;--set istio.revision=修订名&lt;/code&gt;。&lt;/p&gt;</description></item><item><title>让 Dubbo Java 应用自动注册与发现</title><link>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/applications/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/applications/</guid><description>&lt;p&gt;假设 &lt;code&gt;inventory&lt;/code&gt; 提供库存接口，&lt;code&gt;order&lt;/code&gt; 引用它。两端仍使用普通 Dubbo 服务导出和引用。先完成&lt;a href="../../../reference/setup/install/"&gt;安装与验证&lt;/a&gt;。如果已部署发布包中的示例，先删除示例，避免与下面的同名资源冲突。&lt;/p&gt;
+&lt;h2 id="1-准备提供者和消费者"&gt;1. 准备提供者和消费者&lt;/h2&gt;
+&lt;p&gt;在提供者和消费者已有的 Dubbo 运行时中分别添加 &lt;code&gt;dubbo-xds&lt;/code&gt;。将 &lt;code&gt;dubbo.version&lt;/code&gt; 设为发布包 &lt;code&gt;VERSIONS&lt;/code&gt; 中 &lt;code&gt;sdk&lt;/code&gt; 行记录的 &lt;strong&gt;Dubbo Java 版本&lt;/strong&gt;，并统一其他 Dubbo 依赖的版本。确保最终容器带上运行时依赖，包括 &lt;code&gt;grpc-netty-shaded&lt;/code&gt; 和匹配 Linux 架构的 epoll 传输实现。&lt;/p&gt;
+&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-xml" data-lang="xml"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#268bd2"&gt;&amp;lt;dependency&amp;gt;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;&amp;lt;groupId&amp;gt;&lt;/span&gt;org.apache.dubbo&lt;span style="color:#268bd2"&gt;&amp;lt;/groupId&amp;gt;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;&amp;lt;artifactId&amp;gt;&lt;/span&gt;dubbo-xds&lt;span style="color:#268bd2"&gt;&amp;lt;/artifactId&amp;gt;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;&amp;lt;version&amp;gt;&lt;/span&gt;${dubbo.version}&lt;span style="color:#268bd2"&gt;&amp;lt;/version&amp;gt;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#268bd2"&gt;&amp;lt;/dependency&amp;gt;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;使用 JDK 17 或更高版本。使用模块化依赖时，请同时保留应用运行所需的 &lt;code&gt;dubbo-config-api&lt;/code&gt; 和 &lt;code&gt;dubbo-rpc-dubbo&lt;/code&gt;。&lt;/p&gt;
+&lt;h3 id="选择可选的元数据依赖"&gt;选择可选的元数据依赖&lt;/h3&gt;
+&lt;p&gt;根据安装时选定的&lt;strong&gt;元数据中心&lt;/strong&gt;，在提供者和消费者中按需添加下表中的运行时依赖。版本与 &lt;code&gt;dubbo-xds&lt;/code&gt; 一致，打包时保留传递引入的客户端库。&lt;code&gt;dubbo-agent&lt;/code&gt; 负责托管实例注册，SDK 复用 Dubbo 的元数据上报和接口映射能力。&lt;/p&gt;
+&lt;table&gt;
+ &lt;thead&gt;
+ &lt;tr&gt;
+ &lt;th&gt;元数据读取方式&lt;/th&gt;
+ &lt;th&gt;额外依赖&lt;/th&gt;
+ &lt;/tr&gt;
+ &lt;/thead&gt;
+ &lt;tbody&gt;
+ &lt;tr&gt;
+ &lt;td&gt;直接向提供者查询 MetadataService V1&lt;/td&gt;
+ &lt;td&gt;无&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;Nacos&lt;/td&gt;
+ &lt;td&gt;&lt;code&gt;org.apache.dubbo:dubbo-metadata-report-nacos&lt;/code&gt;&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;ZooKeeper&lt;/td&gt;
+ &lt;td&gt;&lt;code&gt;org.apache.dubbo:dubbo-metadata-report-zookeeper&lt;/code&gt;&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;例如，使用 Kubernetes Service 发现实例、用 Nacos 保存元数据时，添加下面这一项即可。仅通过 agent 将实例注册到 Nacos 或 ZooKeeper 的应用可以省略这项依赖。&lt;/p&gt;</description></item><item><title>查询服务、实例和接口绑定</title><link>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/search/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/search/</guid><description>&lt;p&gt;以&lt;a href="../../../reference/setup/install/"&gt;安装包中的示例&lt;/a&gt;为例，&lt;code&gt;order&lt;/code&gt; 通过接口调用 &lt;code&gt;inventory&lt;/code&gt;。排查时先确认当前集群、命名空间和发现来源，再看调用方如何选中提供者。&lt;/p&gt;
+&lt;h2 id="查找托管服务"&gt;查找托管服务&lt;/h2&gt;
 &lt;ol&gt;
-&lt;li&gt;将用户自定义的配置profile以及set参数覆盖于默认profile，得到最终的profile&lt;/li&gt;
+&lt;li&gt;登录 Admin，进入 &lt;strong&gt;流量管控 → xDS 服务治理&lt;/strong&gt;。默认集群标识为 &lt;code&gt;local&lt;/code&gt;，应用命名空间为 &lt;code&gt;dubbo-apps&lt;/code&gt;。&lt;/li&gt;
+&lt;li&gt;选择 &lt;code&gt;inventory&lt;/code&gt;，核对协议、端口、接口和发现来源。在版本列表中检查 &lt;code&gt;v1&lt;/code&gt;、&lt;code&gt;v2&lt;/code&gt; 的注册数和就绪数。已注册的实例可能尚未就绪。&lt;/li&gt;
+&lt;li&gt;在 &lt;strong&gt;客户端接收与调用&lt;/strong&gt; 中检查 &lt;code&gt;order&lt;/code&gt;。如果没有该调用方，先看接口绑定、消费实例是否在线，以及 SDK 是否完成上报。&lt;/li&gt;
 &lt;/ol&gt;
-&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-yaml" data-lang="yaml"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#586e75"&gt;# default profile&lt;/span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#268bd2"&gt;apiVersion&lt;/span&gt;: dubbo.apache.org/v1alpha1
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#268bd2"&gt;kind&lt;/span&gt;: DubboOperator
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#268bd2"&gt;metadata&lt;/span&gt;:
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;namespace&lt;/span&gt;: dubbo-system
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#268bd2"&gt;spec&lt;/span&gt;:
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;profile&lt;/span&gt;: default
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;namespace&lt;/span&gt;: dubbo-system
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;componentsMeta&lt;/span&gt;:
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;admin&lt;/span&gt;:
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;enabled&lt;/span&gt;: &lt;span style="color:#cb4b16"&gt;true&lt;/span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;grafana&lt;/span&gt;:
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;enabled&lt;/span&gt;: &lt;span style="color:#cb4b16"&gt;true&lt;/span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;repoURL&lt;/span&gt;: https://grafana.github.io/helm-charts
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;version&lt;/span&gt;: &lt;span style="color:#2aa198"&gt;6.52.4&lt;/span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;nacos&lt;/span&gt;:
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;enabled&lt;/span&gt;: &lt;span style="color:#cb4b16"&gt;true&lt;/span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;zookeeper&lt;/span&gt;:
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;enabled&lt;/span&gt;: &lt;span style="color:#cb4b16"&gt;true&lt;/span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;repoURL&lt;/span&gt;: https://charts.bitnami.com/bitnami
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;version&lt;/span&gt;: &lt;span style="color:#2aa198"&gt;11.1.6&lt;/span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;prometheus&lt;/span&gt;:
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;enabled&lt;/span&gt;: &lt;span style="color:#cb4b16"&gt;true&lt;/span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;repoURL&lt;/span&gt;: https://prometheus-community.github.io/helm-charts
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;version&lt;/span&gt;: &lt;span style="color:#2aa198"&gt;20.0.2&lt;/span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;skywalking&lt;/span&gt;:
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;enabled&lt;/span&gt;: &lt;span style="color:#cb4b16"&gt;true&lt;/span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;repoURL&lt;/span&gt;: https://apache.jfrog.io/artifactory/skywalking-helm
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;version&lt;/span&gt;: &lt;span style="color:#2aa198"&gt;4.3.0&lt;/span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;zipkin&lt;/span&gt;:
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;enabled&lt;/span&gt;: &lt;span style="color:#cb4b16"&gt;true&lt;/span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;repoURL&lt;/span&gt;: https://openzipkin.github.io/zipkin
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;version&lt;/span&gt;: &lt;span style="color:#2aa198"&gt;0.3.0&lt;/span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;建议使用自定义profile进行配置，在componentsMeta中开启或关闭组件，在components下配置各组件。其中components下各组件的配置值都是helm chart的values，各组件的具体配置请参考：
-Grafana: &lt;a href="https://github.com/grafana/helm-charts/blob/main/charts/grafana/README.md"&gt;https://github.com/grafana/helm-charts/blob/main/charts/grafana/README.md&lt;/a&gt;
-Zookeeper: &lt;a href="https://github.com/bitnami/charts/tree/main/bitnami/zookeeper/#installing-the-chart"&gt;https://github.com/bitnami/charts/tree/main/bitnami/zookeeper/#installing-the-chart&lt;/a&gt;
-Prometheus: &lt;a href="https://github.com/prometheus-community/helm-charts/tree/main/charts"&gt;https://github.com/prometheus-community/helm-charts/tree/main/charts&lt;/a&gt;
-Skywalking: &lt;a href="https://github.com/apache/skywalking-kubernetes/blob/master/chart/skywalking/README.md"&gt;https://github.com/apache/skywalking-kubernetes/blob/master/chart/skywalking/README.md&lt;/a&gt;
-Zipkin: &lt;a href="https://github.com/openzipkin/zipkin-helm"&gt;https://github.com/openzipkin/zipkin-helm&lt;/a&gt;&lt;/p&gt;</description></item><item><title>Admin 服务查询</title><link>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/search/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/search/</guid><description>&lt;p&gt;Admin 支持可视化的展示 Dubbo 微服务集群的状态，方便用户从全局掌握集群的应用、服务和实例分布，Admin 还可以通过查询的方式了解某一个服务更详细的信息：&lt;/p&gt;
-&lt;ul&gt;
-&lt;li&gt;首页集群大盘，展示集群应用、服务、示例的总体分布，集群总体流量情况等&lt;/li&gt;
-&lt;li&gt;支持根据应用名、服务名(可包含版本&amp;amp;分组)、实例 IP 查询详细信息&lt;/li&gt;
-&lt;li&gt;支持服务名/应用名的自动补全&lt;/li&gt;
-&lt;li&gt;支持查看单条服务实例的详情&lt;/li&gt;
-&lt;/ul&gt;
-&lt;h2 id="首页大盘"&gt;首页大盘&lt;/h2&gt;
-&lt;p&gt;&lt;img src="https://dubbo.apache.org/imgs/v3/reference/admin/console/dashboard.png" alt="admin-dashboard"&gt;&lt;/p&gt;
-&lt;h2 id="根据-dubbo-服务名查询"&gt;根据 Dubbo 服务名查询&lt;/h2&gt;
-&lt;p&gt;精确输入&lt;code&gt;接口名:版本&lt;/code&gt; 查询服务&lt;/p&gt;
-&lt;p&gt;&lt;img src="https://dubbo.apache.org/imgs/v3/reference/admin/console/admin-search-service.png" alt="admin-search-service"&gt;&lt;/p&gt;
-&lt;p&gt;通过 &lt;code&gt;*&lt;/code&gt; 通配符模糊查询服务&lt;/p&gt;
-&lt;p&gt;&lt;img src="https://dubbo.apache.org/imgs/v3/reference/admin/console/admin-search-service.png" alt="admin-search-service2"&gt;&lt;/p&gt;
-&lt;h2 id="根据应用名查询"&gt;根据应用名查询&lt;/h2&gt;
-&lt;p&gt;输入应用名查询某应用关联的所有服务（包含提供和消费的服务）&lt;/p&gt;
-&lt;p&gt;&lt;img src="https://dubbo.apache.org/imgs/v3/reference/admin/console/admin-search-application.png" alt="admin-search-application"&gt;&lt;/p&gt;
-&lt;h2 id="根据实例-ip-名查询"&gt;根据实例 IP 名查询&lt;/h2&gt;
-&lt;p&gt;输入实例 IP 查询某实例关联的所有服务（包含提供和消费的服务）&lt;/p&gt;
-&lt;p&gt;&lt;img src="https://dubbo.apache.org/imgs/v3/reference/admin/console/admin-search-ip.png" alt="admin-search-ip"&gt;&lt;/p&gt;
-&lt;blockquote&gt;
-&lt;p&gt;支持基于端口过滤服务&lt;/p&gt;
+&lt;p&gt;在提供者实例列表中查看应用元数据 revision，悬停可查看完整值。展开消费者查看版本确认次数、元数据中心读取次数和直连读取次数。同一版本的多个实例可以共享一次完整读取。应用元数据 revision 与灰度规则版本相互独立。&lt;/p&gt;
+&lt;p&gt;运行 &lt;code&gt;./dubbo-admin diagnose&lt;/code&gt; 查看 &lt;code&gt;metadataRevisions&lt;/code&gt;、&lt;code&gt;confirmed&lt;/code&gt;、&lt;code&gt;centerReads&lt;/code&gt; 和 &lt;code&gt;directReads&lt;/code&gt;。启用了元数据中心但只有直连读取时，检查 Secret、元数据读写权限和网络连通性。SDK 监听映射变更与删除，每 15 秒核对一次。若多个提供者都符合条件，候选映射需要在消费者的各个副本上保持一致。&lt;/p&gt;
+&lt;h2 id="处理接口绑定"&gt;处理接口绑定&lt;/h2&gt;
+&lt;p&gt;一个引用由接口全名、分组、接口版本和协议确定。进入 &lt;strong&gt;接口绑定&lt;/strong&gt;，找到消费应用及其服务账号对应的引用，选择 &lt;strong&gt;查看绑定&lt;/strong&gt;。&lt;/p&gt;
+&lt;table&gt;
+ &lt;thead&gt;
+ &lt;tr&gt;
+ &lt;th&gt;当前情况&lt;/th&gt;
+ &lt;th&gt;处理方式&lt;/th&gt;
+ &lt;/tr&gt;
+ &lt;/thead&gt;
+ &lt;tbody&gt;
+ &lt;tr&gt;
+ &lt;td&gt;唯一候选&lt;/td&gt;
+ &lt;td&gt;保持“唯一目标自动绑定”，确认状态为“已解析”&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;暂无提供方&lt;/td&gt;
+ &lt;td&gt;检查提供者是否已就绪，核对双方接口、分组、接口版本和协议&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;多个候选&lt;/td&gt;
+ &lt;td&gt;核对目标应用和端口，选择“固定目标”，保存绑定&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;指定目标不可用&lt;/td&gt;
+ &lt;td&gt;恢复原目标，或明确选择新目标。系统不会自行改选&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;需要停止该引用的发现&lt;/td&gt;
+ &lt;td&gt;选择“停用”并保存。恢复时重新选择绑定模式&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;固定目标解决的是调用哪个服务。若只想改变同一服务两个版本的流量比例，保持绑定不变，使用&lt;a href="../governance/"&gt;流量治理&lt;/a&gt;。&lt;/p&gt;
+&lt;h2 id="对照-kubernetes-资源"&gt;对照 Kubernetes 资源&lt;/h2&gt;
+&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-sh" data-lang="sh"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;kubectl -n dubbo-apps get deployments,pods -L app,version
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;kubectl -n dubbo-apps get dubboworkloads,dubbobindings
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;kubectl -n dubbo-apps get services,endpointslices
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;kubectl -n dubbo-apps get serviceentries.networking.istio.io
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;Kubernetes 来源重点看 Service 和就绪端点。Nacos 来源还要检查命名空间、分组和实例健康。使用托管 ZooKeeper 或 &lt;code&gt;dual-zookeeper&lt;/code&gt; 时，对照 &lt;code&gt;inventory&lt;/code&gt; 的 ZooKeeper 标记与下列资源。&lt;/p&gt;</description></item><item><title>用 Dubbo Admin 发布、验证和回滚 xDS 规则</title><link>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/governance/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/governance/</guid><description>&lt;p&gt;目标是先把 &lt;code&gt;inventory&lt;/code&gt; 的流量全部送到 &lt;code&gt;v1&lt;/code&gt;，再给 &lt;code&gt;v2&lt;/code&gt; 分配 10%，最后回到第一版。先&lt;a href="../../../reference/setup/install/"&gt;启动示例并确认调用成功&lt;/a&gt;。本例修改的是指定服务和端口上的托管 Triple 流量。&lt;/p&gt;
+&lt;h2 id="建立可以回滚的第一版"&gt;建立可以回滚的第一版&lt;/h2&gt;
+&lt;ol&gt;
+&lt;li&gt;在 &lt;strong&gt;流量管控 → xDS 服务治理&lt;/strong&gt; 中选择 &lt;code&gt;inventory&lt;/code&gt;。确认两个版本均有可用实例，&lt;code&gt;order&lt;/code&gt; 的&lt;a href="../search/"&gt;接口绑定&lt;/a&gt;已解析。&lt;/li&gt;
+&lt;li&gt;在 &lt;strong&gt;流量治理&lt;/strong&gt; 中添加两个版本。将子集 &lt;code&gt;stable&lt;/code&gt; 关联到 Pod 标签 &lt;code&gt;version=v1&lt;/code&gt;，&lt;code&gt;canary&lt;/code&gt; 关联到 &lt;code&gt;version=v2&lt;/code&gt;。按下表填写第一版。&lt;/li&gt;
+&lt;li&gt;填写变更原因，点击 &lt;strong&gt;预览变更&lt;/strong&gt;。对比原规则、目标规则和将生成的 Istio 资源，确认目标服务、端口及调用方后点击 &lt;strong&gt;确认发布&lt;/strong&gt;。如开启审批，请提交审批，由另一位审批人在 30 分钟内处理。审批通过前当前规则保持不变。&lt;/li&gt;
+&lt;li&gt;记下第一版的版本号。确认配置和实际调用符合预期，再用同样步骤发布第二版。&lt;/li&gt;
+&lt;/ol&gt;
+&lt;table&gt;
+ &lt;thead&gt;
+ &lt;tr&gt;
+ &lt;th&gt;设置&lt;/th&gt;
+ &lt;th style="text-align: right"&gt;第一版&lt;/th&gt;
+ &lt;th style="text-align: right"&gt;第二版&lt;/th&gt;
+ &lt;/tr&gt;
+ &lt;/thead&gt;
+ &lt;tbody&gt;
+ &lt;tr&gt;
+ &lt;td&gt;&lt;code&gt;stable&lt;/code&gt; 的流量占比&lt;/td&gt;
+ &lt;td style="text-align: right"&gt;100%&lt;/td&gt;
+ &lt;td style="text-align: right"&gt;90%&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;&lt;code&gt;canary&lt;/code&gt; 的流量占比&lt;/td&gt;
+ &lt;td style="text-align: right"&gt;0%&lt;/td&gt;
+ &lt;td style="text-align: right"&gt;10%&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;超时（毫秒）&lt;/td&gt;
+ &lt;td style="text-align: right"&gt;750&lt;/td&gt;
+ &lt;td style="text-align: right"&gt;750&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;最大并发请求&lt;/td&gt;
+ &lt;td style="text-align: right"&gt;32&lt;/td&gt;
+ &lt;td style="text-align: right"&gt;32&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;流量占比之和必须为 100%。超时或并发限制填 0 表示不设置该项。这里的数值用于演示，线上请根据业务延迟和容量选择。&lt;/p&gt;
+&lt;h2 id="判断实际生效范围"&gt;判断实际生效范围&lt;/h2&gt;
+&lt;table&gt;
+ &lt;thead&gt;
+ &lt;tr&gt;
+ &lt;th&gt;在哪里看&lt;/th&gt;
+ &lt;th&gt;可以确认什么&lt;/th&gt;
+ &lt;/tr&gt;
+ &lt;/thead&gt;
+ &lt;tbody&gt;
+ &lt;tr&gt;
+ &lt;td&gt;下发状态为“已写入 Istio”&lt;/td&gt;
+ &lt;td&gt;Controller 已写入相应的 Istio 资源&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;“客户端接收与调用”中 &lt;code&gt;order&lt;/code&gt; 显示“配置匹配”&lt;/td&gt;
+ &lt;td&gt;这个消费实例上报的配置符合当前规则。还要检查其他实例&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;有效权重、调用计数和版本回执&lt;/td&gt;
+ &lt;td&gt;第二版下 &lt;code&gt;v1&lt;/code&gt;、&lt;code&gt;v2&lt;/code&gt; 均应逐步出现成功的一元调用回执&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;示例每成功调用 50 次会打印一行。日志能证明有成功请求，实际命中哪个版本要看控制台回执。少量请求可能暂时没有命中 &lt;code&gt;v2&lt;/code&gt;。回执能确认近期至少命中过一次目标版本，长期比例需要在足够大的样本上统计。流式调用和元数据请求不计入这组业务一元 RPC 指标。&lt;/p&gt;</description></item><item><title>运维 Dubbo Admin 与排查故障</title><link>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/documentation/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/documentation/</guid><description>&lt;p&gt;先确认 &lt;code&gt;kubectl config current-context&lt;/code&gt; 和命名空间。以下示例使用 &lt;code&gt;dubbo-system&lt;/code&gt; 和 &lt;code&gt;dubbo-apps&lt;/code&gt;。使用 CLI 安装时，运行 &lt;code&gt;./dubbo-admin status&lt;/code&gt; 查看状态和证书有效期，运行 &lt;code&gt;./dubbo-admin diagnose&lt;/code&gt; 获取脱敏诊断信息。使用 Helm 安装时，运行 &lt;code&gt;helm status dubbo-admin -n dubbo-system&lt;/code&gt;。&lt;/p&gt;
+&lt;h2 id="从现象定位问题"&gt;从现象定位问题&lt;/h2&gt;
+&lt;table&gt;
+ &lt;thead&gt;
+ &lt;tr&gt;
+ &lt;th&gt;现象&lt;/th&gt;
+ &lt;th&gt;检查与处理&lt;/th&gt;
+ &lt;/tr&gt;
+ &lt;/thead&gt;
+ &lt;tbody&gt;
+ &lt;tr&gt;
+ &lt;td&gt;安装时报资源已存在或权限不足&lt;/td&gt;
+ &lt;td&gt;确认集群和命名空间归属，检查 CRD、Webhook、RBAC、TokenReview 权限。已有 Istio 请选择复用模式&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;组件就绪但安装验证失败&lt;/td&gt;
+ &lt;td&gt;检查应用命名空间配额、镜像拉取和注入事件。修复后执行 &lt;code&gt;./dubbo-admin verify --timeout 15m&lt;/code&gt;，无需重新安装&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;生产配置拒绝安装&lt;/td&gt;
+ &lt;td&gt;用 &lt;code&gt;./dubbo-admin profile dump production&lt;/code&gt; 核对默认值。无 Nacos 时使用 &lt;code&gt;-f platform-production.yaml&lt;/code&gt;，检查&lt;a href="../profiles/"&gt;外部组件配置&lt;/a&gt;&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;ZooKeeper 中已有规则但应用读不到&lt;/td&gt;
+ &lt;td&gt;确认注册与配置地址一致，核对应用的 digest 身份和规则节点的读取权限。调整 Secret 后滚动重启 Admin，存量节点的 ACL 需单独更新&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;指标或链路看板为空&lt;/td&gt;
+ &lt;td&gt;先检查 &lt;a href="../observability/"&gt;Prometheus 采集目标和 Jaeger 查询&lt;/a&gt;，再检查 Grafana 数据源、登录状态和时间窗口&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;应用 Pod 缺少代理&lt;/td&gt;
+ &lt;td&gt;检查命名空间的 enroll 和 Istio 标签、Deployment 的 Pod 模板、Controller 和 Istio 的注入 Webhook。确认应用没有主动退出托管&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;Pod 运行正常但找不到服务&lt;/td&gt;
+ &lt;td&gt;检查 &lt;code&gt;dubbo-xds&lt;/code&gt; 及运行时依赖、注册中心配置、服务名、端口和&lt;a href="../search/"&gt;接口绑定&lt;/a&gt;。Nacos 来源还需核对分组、认证及 9848 端口&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;托管 ZooKeeper 实例缺失&lt;/td&gt;
+ &lt;td&gt;检查 &lt;code&gt;zookeeper.xds&lt;/code&gt;、Agent 日志、2181 连通性、两个命名空间的 &lt;code&gt;zookeeper.xdsSecret&lt;/code&gt; 和托管目录 ACL。按&lt;a href="../search/"&gt;查询步骤&lt;/a&gt;核对临时节点、Pod UID 和 IP&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;ZooKeeper 快照不可用&lt;/td&gt;
+ &lt;td&gt;检查 Controller 指标 &lt;code&gt;dubbo_controller_unavailable_zookeeper_snapshots&lt;/code&gt;。读取失败时只保留上次快照中身份、就绪状态和租约仍有效的实例。成功读到空目录会撤销对应实例&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;发布后流量没有变化&lt;/td&gt;
+ &lt;td&gt;检查就绪版本、规则下发状态、SDK 上报和近期调用回执，按&lt;a href="../governance/"&gt;治理步骤&lt;/a&gt;逐项核对&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;控制台无法访问&lt;/td&gt;
+ &lt;td&gt;保持端口转发运行，使用 &lt;code&gt;/admin/&lt;/code&gt; 路径。若本机 8888 已占用，改为 &lt;code&gt;18888:8888&lt;/code&gt; 并访问本机 18888 端口&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;/tbody&gt;
+&lt;/table&gt;
+&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-sh" data-lang="sh"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;kubectl -n dubbo-system get pods
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;kubectl -n dubbo-system logs deployment/dubbo-controller --tail&lt;span style="color:#719e07"&gt;=&lt;/span&gt;&lt;span style="color:#2aa198"&gt;80&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;kubectl -n dubbo-apps get pods,dubboworkloads,dubbobindings,dubbopolicies
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;kubectl -n dubbo-apps get events --sort-by&lt;span style="color:#719e07"&gt;=&lt;/span&gt;.lastTimestamp
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;h2 id="cli-安装的维护"&gt;CLI 安装的维护&lt;/h2&gt;
+&lt;p&gt;升级前把&lt;strong&gt;完整目标配置&lt;/strong&gt;写入 &lt;code&gt;settings.yaml&lt;/code&gt;，包括首次安装的 profile、命名空间和依赖设置。使用同一发行版调整参数，例如副本数。安装器会拒绝不兼容的版本变化和原地切换依赖归属。&lt;/p&gt;</description></item><item><title>在 Admin 中调试服务和验证路由</title><link>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/service-debug/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/service-debug/</guid><description>&lt;p&gt;服务调试会调用真实实例。请在测试环境选择无副作用的方法，先核对当前 Mesh、服务分组和版本。&lt;/p&gt;
+&lt;h2 id="调用一个方法"&gt;调用一个方法&lt;/h2&gt;
+&lt;ol&gt;
+&lt;li&gt;在资源管理中进入服务详情的调试页，选择提供者实例和具体方法签名。重载方法要区分参数类型，切换实例后重新核对元数据。&lt;/li&gt;
+&lt;li&gt;按参数顺序填写 JSON 数组。字符串参数用 &lt;code&gt;[&amp;quot;hello&amp;quot;]&lt;/code&gt;，一个列表参数用 &lt;code&gt;[[&amp;quot;a&amp;quot;,&amp;quot;b&amp;quot;]]&lt;/code&gt;，无参方法用 &lt;code&gt;[]&lt;/code&gt;。Java &lt;code&gt;char&lt;/code&gt; 可用 &lt;code&gt;[&amp;quot;A&amp;quot;]&lt;/code&gt;，Hessian2 按单字符字符串发送。不要填多字符文本或需要两个 UTF-16 码元的字符。&lt;/li&gt;
+&lt;li&gt;根据需要填写附件和毫秒超时，执行后查看 &lt;code&gt;elapsedMs&lt;/code&gt; 和 &lt;code&gt;rawResult&lt;/code&gt;。超时未设置或非正时默认 3000 毫秒。Dubbo 和 Triple 客户端使用剩余预算，外层请求更早到期时以更短时间为准。&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;使用已认证的控制台 API 时，向 &lt;code&gt;POST /api/v1/service/generic/invoke&lt;/code&gt; 发送如下 JSON。替换名称与签名，&lt;code&gt;group&lt;/code&gt;、&lt;code&gt;version&lt;/code&gt; 和字符串映射 &lt;code&gt;attachments&lt;/code&gt; 按实际情况添加。&lt;/p&gt;
+&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-json" data-lang="json"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;{
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;&amp;#34;mesh&amp;#34;&lt;/span&gt;: &lt;span style="color:#2aa198"&gt;&amp;#34;test-mesh&amp;#34;&lt;/span&gt;,
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;&amp;#34;serviceName&amp;#34;&lt;/span&gt;: &lt;span style="color:#2aa198"&gt;&amp;#34;example.EchoService&amp;#34;&lt;/span&gt;,
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;&amp;#34;instanceName&amp;#34;&lt;/span&gt;: &lt;span style="color:#2aa198"&gt;&amp;#34;provider-1&amp;#34;&lt;/span&gt;,
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;&amp;#34;methodName&amp;#34;&lt;/span&gt;: &lt;span style="color:#2aa198"&gt;&amp;#34;echo&amp;#34;&lt;/span&gt;,
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;&amp;#34;signature&amp;#34;&lt;/span&gt;: &lt;span style="color:#2aa198"&gt;&amp;#34;java.lang.String-&amp;gt;java.lang.String&amp;#34;&lt;/span&gt;,
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;&amp;#34;args&amp;#34;&lt;/span&gt;: [&lt;span style="color:#2aa198"&gt;&amp;#34;hello&amp;#34;&lt;/span&gt;],
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;&amp;#34;timeoutMs&amp;#34;&lt;/span&gt;: &lt;span style="color:#2aa198"&gt;1500&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;}
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;h2 id="调试-triple-idl"&gt;调试 Triple IDL&lt;/h2&gt;
+&lt;p&gt;选择暴露 Triple 且启用 gRPC 反射的实例。目录中的服务、方法、请求和响应类型必须与反射描述符一致。仅支持一元 RPC。&lt;code&gt;args&lt;/code&gt; 中恰好放一条 ProtoJSON 消息，例如 &lt;code&gt;[{&amp;quot;name&amp;quot;:&amp;quot;Ada&amp;quot;}]&lt;/code&gt;，未知字段会报错。该反射调用路径不支持需要凭据的安全端点，使用已配置身份的 SDK 客户端验证此类服务。&lt;/p&gt;
+&lt;p&gt;签名不匹配时核对所选实例绑定的元数据。反射是进程级的，不能靠分组和版本区分同一服务名下不兼容的描述符。若返回“调用成功但响应编码失败”，方法已经执行，检查结果后再决定是否重试。&lt;/p&gt;
+&lt;h2 id="验证路由"&gt;验证路由&lt;/h2&gt;
+&lt;p&gt;在流量治理的亲和性路由页面新建 YAML 规则。下例以应用为作用域，使用 &lt;code&gt;region&lt;/code&gt; 属性。把 &lt;code&gt;demo-provider&lt;/code&gt; 改成测试提供者应用名，确认调用双方都能提供该属性。&lt;/p&gt;
+&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-yaml" data-lang="yaml"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#268bd2"&gt;configVersion&lt;/span&gt;: v3.1
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#268bd2"&gt;scope&lt;/span&gt;: application
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#268bd2"&gt;key&lt;/span&gt;: demo-provider
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#268bd2"&gt;enabled&lt;/span&gt;: &lt;span style="color:#cb4b16"&gt;true&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#268bd2"&gt;runtime&lt;/span&gt;: &lt;span style="color:#cb4b16"&gt;true&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#268bd2"&gt;affinityAware&lt;/span&gt;:
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;key&lt;/span&gt;: region
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;ratio&lt;/span&gt;: &lt;span style="color:#2aa198"&gt;80&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;保存后重新打开规则核对 YAML，并从正常消费应用连续发起多次请求，对比命中实例的地域。上面的调试功能已指定实例，无法替代消费端路由验证。测试完成后停用或移除规则。&lt;/p&gt;</description></item><item><title>在 Admin 中关联日志、调用链和指标</title><link>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/observability/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/observability/</guid><description>&lt;h2 id="验证安装包中的监控和链路"&gt;验证安装包中的监控和链路&lt;/h2&gt;
+&lt;p&gt;使用 &lt;a href="../profiles/"&gt;&lt;code&gt;demo&lt;/code&gt; 配置&lt;/a&gt;或在开发环境叠加 &lt;code&gt;-f platform-observability.yaml&lt;/code&gt;。只执行已安装组件的命令，每个端口转发单独占用一个终端。&lt;/p&gt;
+&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-sh" data-lang="sh"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;kubectl -n dubbo-system port-forward svc/dubbo-prometheus 9090:9090
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;kubectl -n dubbo-system port-forward svc/dubbo-grafana 3000:3000
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;kubectl -n dubbo-system port-forward svc/dubbo-jaeger 16686:16686
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;在另一个受保护的终端中检查控制器指标并读取 Grafana 管理员密码。&lt;/p&gt;
+&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-sh" data-lang="sh"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;curl -fsS &lt;span style="color:#2aa198"&gt;&amp;#39;http://127.0.0.1:9090/api/v1/query?query=dubbo_controller_leader&amp;#39;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;kubectl -n dubbo-system get secret dubbo-grafana-auth -o go-template&lt;span style="color:#719e07"&gt;=&lt;/span&gt;&lt;span style="color:#2aa198"&gt;&amp;#39;{{index .data &amp;#34;password&amp;#34; | base64decode}}{{&amp;#34;\n&amp;#34;}}&amp;#39;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;ol&gt;
+&lt;li&gt;&lt;strong&gt;Prometheus&lt;/strong&gt; 等待两次采集，查询结果中应有一个值为 &lt;code&gt;1&lt;/code&gt; 的主控制器。空结果时，在 &lt;a href="http://127.0.0.1:9090/targets"&gt;Targets&lt;/a&gt; 检查 &lt;code&gt;dubbo-controller&lt;/code&gt; 的发现和抓取错误。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Grafana&lt;/strong&gt; 使用 &lt;code&gt;admin&lt;/code&gt; 和刚才读取的密码登录 &lt;a href="http://127.0.0.1:3000"&gt;Grafana&lt;/a&gt;，打开 &lt;strong&gt;Dubbo control plane&lt;/strong&gt; 查看实例和服务数量。两个数据源均开启时还有应用、实例、服务三个维度的指标和链路看板。用同一个浏览器登录 Admin。若嵌入页面为空，先检查浏览器能否直接访问看板。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Jaeger&lt;/strong&gt; 向已开启采样和上报的应用发起请求，在 &lt;a href="http://127.0.0.1:16686"&gt;Jaeger&lt;/a&gt; 按服务名和时间查询，检查提供者和消费者的 Span。&lt;/li&gt;
+&lt;/ol&gt;
+&lt;h2 id="让业务应用提供数据"&gt;让业务应用提供数据&lt;/h2&gt;
+&lt;p&gt;内置 Prometheus 自动采集 Controller。在 &lt;code&gt;dubbo-apps&lt;/code&gt; 中，先让应用通过 HTTP &lt;code&gt;/metrics&lt;/code&gt; 导出 Dubbo 指标，再为就绪 Pod 的应用容器声明名为 &lt;code&gt;dubbo-qos&lt;/code&gt; 的端口。下面假设应用在 22222 端口提供指标。请按实际监听配置调整端口，并通过网络策略仅允许授权的监控端访问。&lt;/p&gt;</description></item><item><title>Admin 服务测试功能简介</title><link>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/test/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/test/</guid><description>&lt;blockquote&gt;
+&lt;p&gt;本文记录旧版 Admin 控制台的功能，托管应用请参阅 &lt;a href="../governance/"&gt;xDS 服务治理&lt;/a&gt;。&lt;/p&gt;
 &lt;/blockquote&gt;
-&lt;h2 id="查看服务实例详情"&gt;查看服务实例详情&lt;/h2&gt;
-&lt;p&gt;在服务列表点击 &lt;code&gt;详情&lt;/code&gt; 查看服务详细情况&lt;/p&gt;
-&lt;p&gt;&lt;img src="https://dubbo.apache.org/imgs/v3/reference/admin/console/admin-search-service-detail.png" alt="admin-search-service-detail"&gt;&lt;/p&gt;</description></item><item><title>Admin 服务测试功能简介</title><link>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/test/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/test/</guid><description>&lt;p&gt;使用 develop 分支的 Vue 3 控制台时，参阅&lt;a href="../service-debug/"&gt;服务调试与路由&lt;/a&gt;和&lt;a href="../observability/"&gt;日志与指标&lt;/a&gt;。&lt;/p&gt;
+&lt;p&gt;使用新版控制台时，参阅&lt;a href="../service-debug/"&gt;服务调试与路由&lt;/a&gt;和&lt;a href="../observability/"&gt;日志与指标&lt;/a&gt;。&lt;/p&gt;
 &lt;p&gt;服务测试功能通常提供给 Dubbo 服务的开发者使用，用来对自己发布的服务进行自测。通过在 Admin 控制台上模拟真实的消费端进程，对服务提供者发起调用，并验证调用结果是否符合预期。&lt;/p&gt;
 &lt;h2 id="使用方式"&gt;使用方式&lt;/h2&gt;
 &lt;h3 id="准备用例"&gt;准备用例&lt;/h3&gt;
@@ -153,7 +406,10 @@ Zipkin: &lt;a href="https://github.com/openzipkin/zipkin-helm"&gt;https://github
 &lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;}
 &lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;参数是比较复杂的符合类型参数，服务测试的时候，会逐层展开填写每一个field的值，如下图所示：
 &lt;img src="https://dubbo.apache.org/imgs/blog/admin/complex.jpg" alt="complex"&gt;
-同样可以调用成功并且返回结果&lt;/p&gt;</description></item><item><title>Admin 服务 Mock 功能简介</title><link>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/mock/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/mock/</guid><description>&lt;p&gt;Mock 功能是设计用来提升微服务研发与测试效率的，它可以短路 Consumer 侧发起的远程调用，提前返回预先设定好的 Mock 值，这样即使在没有 Provider 可用的情况下，消费端也能正常的推进开发、测试进程。除此之外，mock 也可用于快速模拟负责返回值的测试数据、模拟服务端异常等场景&lt;/p&gt;
+同样可以调用成功并且返回结果&lt;/p&gt;</description></item><item><title>Admin 服务 Mock 功能简介</title><link>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/mock/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/mock/</guid><description>&lt;blockquote&gt;
+&lt;p&gt;本文记录旧版 Admin 控制台的功能，托管应用请参阅 &lt;a href="../governance/"&gt;xDS 服务治理&lt;/a&gt;。&lt;/p&gt;
+&lt;/blockquote&gt;
+&lt;p&gt;Mock 功能是设计用来提升微服务研发与测试效率的，它可以短路 Consumer 侧发起的远程调用，提前返回预先设定好的 Mock 值，这样即使在没有 Provider 可用的情况下，消费端也能正常的推进开发、测试进程。除此之外，mock 也可用于快速模拟负责返回值的测试数据、模拟服务端异常等场景&lt;/p&gt;
 &lt;p&gt;需要注意的是，Mock 能力仅限用于测试环境，应避免将其用于生产环境。&lt;/p&gt;
 &lt;h1 id="设计背景"&gt;设计背景&lt;/h1&gt;
 &lt;p&gt;在跨团队或是多应用开发时，在前期开发中往往会出现依赖的服务还未开发完成的情况，这样就会导致流程的阻塞，影响研发效率。基于这种情况，Dubbo Admin 提供了 mock 能力来解耦 Consumer 与 Provider 之间的依赖，以确保在 Provider 未就绪的情况下 Consumer 仍能正常开展测试，提高研发效率。&lt;/p&gt;
@@ -191,41 +447,4 @@ Zipkin: &lt;a href="https://github.com/openzipkin/zipkin-helm"&gt;https://github
 &lt;/ul&gt;
 &lt;/li&gt;
 &lt;/ul&gt;
-&lt;p&gt;&lt;strong&gt;Mock 请求原理时序图&lt;/strong&gt;&lt;/p&gt;</description></item><item><title>Admin 文档管理功能介绍</title><link>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/documentation/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/documentation/</guid><description>&lt;p&gt;// TBD&lt;/p&gt;</description></item><item><title>在 Admin 中调试服务和验证路由</title><link>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/service-debug/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/service-debug/</guid><description>&lt;p&gt;本页适用 &lt;a href="https://github.com/apache/dubbo-admin/tree/develop"&gt;Dubbo Admin develop&lt;/a&gt; 的 Vue 3 控制台。服务调试会调用真实实例。请在测试环境选择无副作用的方法，先核对当前 Mesh、服务分组和版本。&lt;/p&gt;
-&lt;h2 id="调用一个方法"&gt;调用一个方法&lt;/h2&gt;
-&lt;ol&gt;
-&lt;li&gt;在资源管理中进入服务详情的调试页，选择提供者实例和具体方法签名。重载方法要区分参数类型，切换实例后重新核对元数据。&lt;/li&gt;
-&lt;li&gt;按参数顺序填写 JSON 数组。字符串参数用 &lt;code&gt;[&amp;quot;hello&amp;quot;]&lt;/code&gt;，一个列表参数用 &lt;code&gt;[[&amp;quot;a&amp;quot;,&amp;quot;b&amp;quot;]]&lt;/code&gt;，无参方法用 &lt;code&gt;[]&lt;/code&gt;。Java &lt;code&gt;char&lt;/code&gt; 可用 &lt;code&gt;[&amp;quot;A&amp;quot;]&lt;/code&gt;，Hessian2 按单字符字符串发送。不要填多字符文本或需要两个 UTF-16 码元的字符。&lt;/li&gt;
-&lt;li&gt;根据需要填写附件和毫秒超时，执行后查看 &lt;code&gt;elapsedMs&lt;/code&gt; 和 &lt;code&gt;rawResult&lt;/code&gt;。超时未设置或非正时默认 3000 毫秒。Dubbo 和 Triple 客户端使用剩余预算，外层请求更早到期时以更短时间为准。&lt;/li&gt;
-&lt;/ol&gt;
-&lt;p&gt;使用已认证的控制台 API 时，向 &lt;code&gt;POST /api/v1/service/generic/invoke&lt;/code&gt; 发送如下 JSON。替换名称与签名，&lt;code&gt;group&lt;/code&gt;、&lt;code&gt;version&lt;/code&gt; 和字符串映射 &lt;code&gt;attachments&lt;/code&gt; 按实际情况添加。&lt;/p&gt;
-&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-json" data-lang="json"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;{
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;&amp;#34;mesh&amp;#34;&lt;/span&gt;: &lt;span style="color:#2aa198"&gt;&amp;#34;test-mesh&amp;#34;&lt;/span&gt;,
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;&amp;#34;serviceName&amp;#34;&lt;/span&gt;: &lt;span style="color:#2aa198"&gt;&amp;#34;example.EchoService&amp;#34;&lt;/span&gt;,
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;&amp;#34;instanceName&amp;#34;&lt;/span&gt;: &lt;span style="color:#2aa198"&gt;&amp;#34;provider-1&amp;#34;&lt;/span&gt;,
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;&amp;#34;methodName&amp;#34;&lt;/span&gt;: &lt;span style="color:#2aa198"&gt;&amp;#34;echo&amp;#34;&lt;/span&gt;,
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;&amp;#34;signature&amp;#34;&lt;/span&gt;: &lt;span style="color:#2aa198"&gt;&amp;#34;java.lang.String-&amp;gt;java.lang.String&amp;#34;&lt;/span&gt;,
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;&amp;#34;args&amp;#34;&lt;/span&gt;: [&lt;span style="color:#2aa198"&gt;&amp;#34;hello&amp;#34;&lt;/span&gt;],
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;&amp;#34;timeoutMs&amp;#34;&lt;/span&gt;: &lt;span style="color:#2aa198"&gt;1500&lt;/span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;}
-&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;h2 id="调试-triple-idl"&gt;调试 Triple IDL&lt;/h2&gt;
-&lt;p&gt;选择暴露 Triple 且启用 gRPC 反射的实例。目录中的服务、方法、请求和响应类型必须与反射描述符一致。仅支持一元 RPC。&lt;code&gt;args&lt;/code&gt; 中恰好放一条 ProtoJSON 消息，例如 &lt;code&gt;[{&amp;quot;name&amp;quot;:&amp;quot;Ada&amp;quot;}]&lt;/code&gt;，未知字段会报错。该反射调用路径不支持需要凭据的安全端点，使用已配置身份的 SDK 客户端验证此类服务。&lt;/p&gt;
-&lt;p&gt;签名不匹配时核对所选实例绑定的元数据。反射是进程级的，不能靠分组和版本区分同一服务名下不兼容的描述符。若返回“调用成功但响应编码失败”，方法已经执行，检查结果后再决定是否重试。&lt;/p&gt;
-&lt;h2 id="验证路由"&gt;验证路由&lt;/h2&gt;
-&lt;p&gt;在流量治理的亲和性路由页面新建 YAML 规则。下例以应用为作用域，使用 &lt;code&gt;region&lt;/code&gt; 属性。把 &lt;code&gt;demo-provider&lt;/code&gt; 改成测试提供者应用名，确认调用双方都能提供该属性。&lt;/p&gt;</description></item><item><title>在 Admin 中关联日志、调用链和指标</title><link>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/observability/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://dubbo.apache.org/zh-cn/overview/mannual/control-plane/observability/</guid><description>&lt;p&gt;&lt;a href="https://github.com/apache/dubbo-admin/tree/develop"&gt;Admin develop&lt;/a&gt; 通过 Grafana 展示应用和实例日志。先准备 Loki 或 Elasticsearch、日志采集管道和 Grafana 数据源。Admin 提供页面和仪表盘，日志后端由部署方维护。&lt;/p&gt;
-&lt;h2 id="配置日志入口"&gt;配置日志入口&lt;/h2&gt;
-&lt;ol&gt;
-&lt;li&gt;从&lt;a href="https://github.com/apache/dubbo-admin/blob/develop/docs/observability-log-integration.md"&gt;日志集成示例&lt;/a&gt;选择一种 Collector 配置，替换命名空间、采集路径、端点和凭据。保留现有链路采集管道。确保新日志带有应用名 &lt;code&gt;app&lt;/code&gt;、与 Admin 一致的 &lt;code&gt;pod_ip&lt;/code&gt; 和时间戳。&lt;/li&gt;
-&lt;li&gt;在 Admin 配置中指定浏览器可访问的 Grafana 地址。下例使用 Loki。使用 Elasticsearch 时按上面的示例一并替换三个 URL。&lt;/li&gt;
-&lt;/ol&gt;
-&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-yaml" data-lang="yaml"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#268bd2"&gt;console&lt;/span&gt;:
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;logDashboards&lt;/span&gt;:
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;application&lt;/span&gt;: https://grafana.example.com/d/dubbo-application-loki-logs/dubbo-application-logs?theme=light
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;instance&lt;/span&gt;: https://grafana.example.com/d/dubbo-instance-loki-logs/dubbo-instance-logs?theme=light
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;trace&lt;/span&gt;: https://grafana.example.com/d/dubbo-application-loki-logs/dubbo-application-logs?theme=light
-&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;ol start="3"&gt;
-&lt;li&gt;产生一条新日志，先在 Grafana 查询，再从应用日志页查看，并在实例页按 IP 缩小范围。没有数据时核对采集起点、时间窗口、字段映射和浏览器对 Grafana 的访问权限。&lt;/li&gt;
-&lt;/ol&gt;
-&lt;h2 id="从慢请求查看整体请求速率"&gt;从慢请求查看整体请求速率&lt;/h2&gt;
-&lt;p&gt;从应用链路页打开 Jaeger trace，在对应 RPC span 中选择 &lt;strong&gt;Provider Request Rate&lt;/strong&gt; 或 &lt;strong&gt;Consumer Request Rate&lt;/strong&gt;。Grafana 在右侧查询该 span 开始前后各五分钟的聚合速率。匹配维度为应用、接口和方法，同名接口的不同分组或版本可能合并。根据实际调用侧选择链接。&lt;/p&gt;
-&lt;p&gt;复用 &lt;a href="https://github.com/apache/dubbo-admin/blob/develop/docs/observability-metric-compatibility.md"&gt;Java 与 Go 的指标看板&lt;/a&gt;时，实例选择使用不带端口的 IP。若 RPC 序列缺少 &lt;code&gt;ip&lt;/code&gt;，检查 &lt;code&gt;dubbo_application_info_total&lt;/code&gt; 能否关联到相同的抓取目标。已有部署更换 Collector 配置和 Grafana 数据源后，需要重启对应组件，按&lt;a href="https://github.com/apache/dubbo-admin/blob/develop/docs/observability-trace-to-metric.md"&gt;链路与指标配置&lt;/a&gt;核对新 span 的属性和 Prometheus 标签。&lt;/p&gt;</description></item></channel></rss>
+&lt;p&gt;&lt;strong&gt;Mock 请求原理时序图&lt;/strong&gt;&lt;/p&gt;</description></item></channel></rss>

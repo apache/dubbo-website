@@ -8,32 +8,12 @@
 &lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-shell" data-lang="shell"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;$ git clone -b master --depth &lt;span style="color:#2aa198"&gt;1&lt;/span&gt; https://github.com/apache/dubbo-samples
 &lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;Switch to the sample directory:&lt;/p&gt;</description></item><item><title>Deploying Dubbo Applications to Kubernetes Environments</title><link>https://dubbo.apache.org/en/overview/mannual/java-sdk/tasks/deploy/deploy-on-kubernetes/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://dubbo.apache.org/en/overview/mannual/java-sdk/tasks/deploy/deploy-on-kubernetes/</guid><description>&lt;p&gt;This model is not much different from traditional non-Kubernetes deployments. As shown in the picture below, Nacos or Zookeeper is still used as the registry, but Kubernetes is used as the underlying platform for application lifecycle scheduling.&lt;/p&gt;
 &lt;img src="https://dubbo.apache.org/imgs/v3/manual/java/tutorial/kubernetes/kubernetes.png" style="max-width:650px;height:auto;" /&gt;
-&lt;h2 id="install-nacos"&gt;Install Nacos&lt;/h2&gt;
-&lt;p&gt;In Kubernetes mode, we recommend using &lt;code&gt;dubboctl&lt;/code&gt; to quickly install components like Nacos, dubbo-control-plane, prometheus, etc.:&lt;/p&gt;
-&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-yaml" data-lang="yaml"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;$ dubboctl install --profile=demo
-&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;
-
-&lt;div class="alert alert-primary" role="alert"&gt;
-&lt;h4 class="alert-heading"&gt;Tip&lt;/h4&gt;
-
- &lt;ol&gt;
-&lt;li&gt;Please refer to dubboctl for more details.&lt;/li&gt;
-&lt;li&gt;You can also check out the official Nacos installation plan for Kubernetes clusters.&lt;/li&gt;
-&lt;/ol&gt;
-
-
-&lt;/div&gt;
-
-&lt;h2 id="deploy-application"&gt;Deploy Application&lt;/h2&gt;
-&lt;p&gt;We still take the project in &lt;code&gt;Quick Start&lt;/code&gt; as an example to demonstrate the specific steps for packaging and deploying the application.&lt;/p&gt;</description></item><item><title>Deploying Dubbo Applications to a Virtual Machine Environment</title><link>https://dubbo.apache.org/en/overview/mannual/java-sdk/tasks/deploy/deploy-on-kubernetes-service/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://dubbo.apache.org/en/overview/mannual/java-sdk/tasks/deploy/deploy-on-kubernetes-service/</guid><description>&lt;p&gt;This model maps Dubbo Service to the concept of &lt;code&gt;Kubernetes Service&lt;/code&gt;, eliminating the need for traditional registries like Nacos, with the Kubernetes APISERVER taking on the role of the registry.&lt;/p&gt;
-&lt;img src="https://dubbo.apache.org/imgs/v3/manual/java/tutorial/kubernetes/kubernetes-service.png" style="max-width:650px;height:auto;" /&gt;
-&lt;h2 id="install-control-plane"&gt;Install Control Plane&lt;/h2&gt;
-&lt;p&gt;In this model, we need to install &lt;code&gt;dubbo-control-plane&lt;/code&gt;&lt;/p&gt;
-&lt;blockquote&gt;
-&lt;p&gt;Should it work with istio (providing xds push capability), or should dubbo-control-plane implement the xds server itself?&lt;/p&gt;
-&lt;/blockquote&gt;
-&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-yaml" data-lang="yaml"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;dubboctl manifests install --profile=control-plane
-&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;h2 id="deploy-application"&gt;Deploy Application&lt;/h2&gt;
-&lt;h3 id="package-image"&gt;Package Image&lt;/h3&gt;
-&lt;h3 id="define-yaml"&gt;Define YAML&lt;/h3&gt;
-&lt;p&gt;Please refer to dubbo-samples for examples.&lt;/p&gt;</description></item></channel></rss>
+&lt;h2 id="choose-a-registration-mode"&gt;Choose a registration mode&lt;/h2&gt;
+&lt;p&gt;For managed discovery, &lt;a href="https://dubbo.apache.org/en/overview/reference/setup/install/"&gt;install Dubbo Admin&lt;/a&gt; and &lt;a href="https://dubbo.apache.org/en/overview/mannual/control-plane/applications/"&gt;onboard the applications&lt;/a&gt;. A Pod template label of &lt;code&gt;dubbo.apache.org/source: nacos&lt;/code&gt; selects Nacos while the managed SDK still uses xDS for discovery.&lt;/p&gt;
+&lt;p&gt;This page covers traditional registration. Applications retain their registry configuration and routing rules. Use an existing Nacos server or the standalone instance bundled with Admin in an isolated trial environment.&lt;/p&gt;</description></item><item><title>Deploy Dubbo with Kubernetes Services and xDS</title><link>https://dubbo.apache.org/en/overview/mannual/java-sdk/tasks/deploy/deploy-on-kubernetes-service/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://dubbo.apache.org/en/overview/mannual/java-sdk/tasks/deploy/deploy-on-kubernetes-service/</guid><description>&lt;p&gt;Providers and consumers declare their interfaces through the Dubbo SDK. The controller manages Kubernetes Services and tracks ready endpoints. Istiod distributes discovery and routing configuration through xDS. A separate Nacos registry is optional.&lt;/p&gt;
+&lt;h2 id="install-and-verify-the-control-plane"&gt;Install and verify the control plane&lt;/h2&gt;
+&lt;p&gt;&lt;a href="https://dubbo.apache.org/en/overview/reference/setup/install/"&gt;Download and extract Dubbo Admin&lt;/a&gt;. Use the Kubernetes profile on a new cluster. If Admin is already installed, continue to application enrollment.&lt;/p&gt;
+&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-sh" data-lang="sh"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;./install.sh --profile kubernetes --timeout 15m
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;./dubbo-admin status
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;h2 id="onboard-applications"&gt;Onboard applications&lt;/h2&gt;
+&lt;p&gt;Follow &lt;a href="https://dubbo.apache.org/en/overview/mannual/control-plane/applications/"&gt;Java application onboarding&lt;/a&gt; to include &lt;code&gt;dubbo-xds&lt;/code&gt; on both sides, remove explicit registry settings and deploy workloads with &lt;code&gt;app&lt;/code&gt; and &lt;code&gt;version&lt;/code&gt; labels in the dedicated namespace. Check &lt;a href="https://dubbo.apache.org/en/overview/mannual/control-plane/search/"&gt;interface bindings&lt;/a&gt; to see which service each consumer resolved.&lt;/p&gt;</description></item></channel></rss>
