@@ -1,52 +1,62 @@
 ---
 aliases:
   - /en/overview/reference/admin/search/
-  - /en/overview/reference/admin/search/
-description: ""
-linkTitle: Document Query
-title: Admin Service Query
+title: "Find services, instances and interface bindings"
+linkTitle: "Find and bind services"
+description: "Identify discovery sources and versions and resolve missing or ambiguous interface mappings."
 type: docs
-weight: 2
-working_in_progress: true
+weight: 3
+no_list: true
 ---
 
-The Admin supports a visual display of the status of the Dubbo microservice cluster, making it easy for users to globally grasp the distribution of applications, services, and instances in the cluster. Admin can also obtain more detailed information about a specific service through queries:
-* Home page cluster dashboard, displaying the overall distribution of cluster applications, services, instances, and overall traffic conditions.
-* Supports querying detailed information based on application name, service name (can include version & group), instance IP.
-* Supports automatic completion of service name/application name.
-* Supports viewing the details of a single service instance.
+In the [packaged example](../../../reference/setup/install/), `order` calls `inventory` by interface. Start with the cluster, namespace and discovery source, then inspect how the consumer selects a provider.
 
-## Home Dashboard
+## Find a managed service
 
-![admin-dashboard](/imgs/v3/reference/admin/console/dashboard.png)
+1. Sign in and open **Traffic Management → xDS services**. The default cluster ID is `local` and the application namespace is `dubbo-apps`.
+2. Select `inventory` and check the protocol, port, interface and discovery source. Compare registered and ready counts for `v1` and `v2`. A registered instance may still be starting.
+3. Check for `order` in the client section. If it is absent, inspect the binding, consumer availability and SDK reports.
 
-## Query by Dubbo Service Name
+Inspect a provider's metadata revision in the instance list. Hover for the full value. Expand a consumer to see revision confirmations, center reads and direct reads. Replicas with the same revision can share one full read. The metadata revision is independent of the traffic policy version.
 
-Enter `interface name:version` for precise service query.
+Run `./dubbo-admin diagnose` for `metadataRevisions`, `confirmed`, `centerReads` and `directReads`. If a configured center shows only direct reads, check the Secret, permissions and connectivity. The SDK watches mapping updates and deletions and reconciles every 15 seconds. When several providers qualify, consumer replicas must agree on the mapping.
 
-![admin-search-service](/imgs/v3/reference/admin/console/admin-search-service.png)
+## Resolve an interface binding
 
-Use the `*` wildcard for fuzzy service queries.
+A reference matches by fully qualified interface name, group, interface version and protocol. Under **Interface bindings**, find the consumer and service account for that reference and select **Inspect**.
 
-![admin-search-service2](/imgs/v3/reference/admin/console/admin-search-service.png)
+| Situation | Action |
+| --- | --- |
+| One candidate | Keep automatic binding and check that the reference resolves |
+| No provider | Check provider readiness, interface, group, interface version and protocol |
+| Several candidates | Verify the target application and port, choose **Pin target** and save |
+| Pinned target unavailable | Restore the target or choose a new one explicitly. There is no automatic fallback |
+| Stop discovery for the reference | Disable the binding and save. Select a binding mode to resume discovery |
 
-## Query by Application Name
+Pinning selects a service. To split traffic between releases of the same service, keep the binding and [edit the traffic policy](../governance/).
 
-Enter the application name to query all services associated with the application (including provided and consumed services).
+## Compare with Kubernetes resources
 
-![admin-search-application](/imgs/v3/reference/admin/console/admin-search-application.png)
+```sh
+kubectl -n dubbo-apps get deployments,pods -L app,version
+kubectl -n dubbo-apps get dubboworkloads,dubbobindings
+kubectl -n dubbo-apps get services,endpointslices
+kubectl -n dubbo-apps get serviceentries.networking.istio.io
+```
 
-## Query by Instance IP Name
+For Kubernetes, check the Service and ready endpoints. For Nacos, check the namespace, group and instance health. For managed ZooKeeper or `dual-zookeeper`, compare the ZooKeeper membership of `inventory` with the following resources.
 
-Enter the instance IP to query all services associated with the instance (including provided and consumed services).
+```sh
+kubectl -n dubbo-apps get pods -l app=inventory -o custom-columns=NAME:.metadata.name,UID:.metadata.uid,IP:.status.podIP
+kubectl -n dubbo-apps get serviceentry.networking.istio.io dubbo-inventory -o yaml
+```
 
-![admin-search-ip](/imgs/v3/reference/admin/console/admin-search-ip.png)
+Check child names under `/dubbo-xds/local/dubbo-apps/inventory` against Pod UIDs in the default installation. The ServiceEntry `spec.endpoints` reflects available addresses from the selected source. The two lists may differ during dual registration. Edit bindings and policies through Admin. The controller regenerates managed resources.
 
-> Supports filtering services based on port.
+## Find traditional Nacos services
 
-## View Service Instance Details
+When `nacos.traditional` is enabled, select the traditional catalog, named `local / Nacos (traditional)` by default. Search by application or interface and verify the registration group and addresses. Traditional consumers use their existing rules and do not appear in the managed xDS client list.
 
-Click `Details` in the service list to view the service details.
+## Find traditional ZooKeeper services
 
-![admin-search-service-detail](/imgs/v3/reference/admin/console/admin-search-service-detail.png)
-
+After enabling the [traditional ZooKeeper catalog](../profiles/), select `local / ZooKeeper (traditional)` and check applications, interfaces and instances. For an empty list, verify the registry endpoint and read permissions on `/services`, `/dubbo/metadata` and `/dubbo/mapping`. If a rule fails to save, check permissions under `/dubbo/config`. Nacos and ZooKeeper maintain separate catalogs and rules.

@@ -1,54 +1,27 @@
 ---
-aliases:
-    - /zh/overview/tasks/deploy/deploy-on-vm/
-    - /zh-cn/overview/tasks/deploy/deploy-on-vm/
-description: "部署 Dubbo 应用到服务网格（Service Mesh），基于 Kubernetes Service 与控制面。"
-linkTitle: 服务网格
-title: 部署 Dubbo 应用到虚拟机环境
+title: 使用 Kubernetes Service 与 xDS 部署 Dubbo 应用
+linkTitle: Kubernetes Service 与 xDS
+description: 通过 Dubbo Admin 和 Istio 使用 Kubernetes 服务发现，配置应用健康探针。
 type: docs
 weight: 3
-working_in_progress: true
 ---
-这种模式将 Dubbo Service 与 `Kubernetes Service` 概念映射起来，不再需要 Nacos 等传统注册中心，而是由 Kubernetes APISERVER 承担注册中心指责。
 
-<img src="/imgs/v3/manual/java/tutorial/kubernetes/kubernetes-service.png" style="max-width:650px;height:auto;" />
+在这种部署方式下，提供者和消费者通过 Dubbo SDK 声明接口，Controller 维护 Kubernetes Service 并跟踪就绪端点。Istiod 通过 xDS 下发服务发现和流量配置。应用可以省去独立的 Nacos 注册中心。
 
-## 安装 Control Plane
-在这个模式下，我们需要安装 `dubbo-control-plane`
-> 这里是要用 istio 配合一起工作（提供xds推送能力），还是dubbo-control-plane自己实现xds server？
+## 安装并验证控制面
 
-```yaml
-dubboctl manifests install --profile=control-plane
+按[安装 Dubbo Admin](/zh-cn/overview/reference/setup/install/)下载并解压发布包。在新集群使用 Kubernetes 配置安装。已安装 Admin 的集群直接进入应用接入步骤。
+
+```sh
+./install.sh --profile kubernetes --timeout 15m
+./dubbo-admin status
 ```
 
-## 部署应用
-### 打包镜像
-### 定义 YAML
-请查看 dubbo-samples 了解示例
+## 接入应用
 
-```yaml
-kind: service
-```
+参考[接入 Java 应用](/zh-cn/overview/mannual/control-plane/applications/)为双方添加 `dubbo-xds`，删除显式注册中心，在专用命名空间部署带有 `app` 和 `version` 标签的 Deployment。控制台中的[接口绑定](/zh-cn/overview/mannual/control-plane/search/)可以确认消费方解析到了哪个服务。
 
-```yaml
-kind: deployment
-```
-
-### 优雅上下线
-
-配置 probe
-配置 pre-stop
-
-### 观测服务状态
-
-## 与 Service Mesh 的区别
-
-
-
-
-
-
-
+以下探针是可选的应用健康检查。采用前先确认镜像已启用对应的 QoS HTTP 端点，并限制其访问范围。应用健康检查通过后，还需用真实请求验证服务发现与路由。
 
 ## 特性说明
 [Pod 的生命周期](https://kubernetes.io/zh/docs/concepts/workloads/pods/pod-lifecycle/)  与服务调度息息相关，通过对 Kubernetes 官方探针的实现，能够使 Dubbo3 乃至整个应用的生命周期与 Pod 的生命周期，在 Pod 的整个生命周期中，影响到 Pod 的就只有健康检查这一部分, 我们可以通过配置 liveness probe（存活探针）和 readiness probe（可读性探针）来影响容器的生命周期。

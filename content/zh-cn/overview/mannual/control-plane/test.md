@@ -3,15 +3,16 @@ aliases:
    - /zh/overview/reference/admin/test/
    - /zh-cn/overview/reference/admin/test/
 description: ""
-linkTitle: 服务测试
+linkTitle: 服务测试（旧版）
 no_list: true
 title: Admin 服务测试功能简介
 type: docs
-weight: 3
-working_in_progress: true
+weight: 9
 ---
 
-使用 develop 分支的 Vue 3 控制台时，参阅[服务调试与路由](../service-debug/)和[日志与指标](../observability/)。
+> 本文记录旧版 Admin 控制台的功能，托管应用请参阅 [xDS 服务治理](../governance/)。
+
+使用新版控制台时，参阅[服务调试与路由](../service-debug/)和[日志与指标](../observability/)。
 
 服务测试功能通常提供给 Dubbo 服务的开发者使用，用来对自己发布的服务进行自测。通过在 Admin 控制台上模拟真实的消费端进程，对服务提供者发起调用，并验证调用结果是否符合预期。
 

@@ -1,17 +1,17 @@
 ---
 aliases:
    - /en/overview/reference/admin/test/
-   - /en/overview/reference/admin/test/
 description: ""
-linkTitle: Service Testing
+linkTitle: Service testing (legacy)
 no_list: true
 title: Overview of Admin Service Testing Features
 type: docs
-weight: 3
-working_in_progress: true
+weight: 9
 ---
 
-For the Vue 3 console on develop, see [service debugging and routing](../service-debug/) and [logs and metrics](../observability/).
+> This page describes the legacy console. For managed applications see [xDS traffic management](../governance/).
+
+For the current console, see [service debugging and routing](../service-debug/) and [logs and metrics](../observability/).
 
 The service testing feature is usually provided for developers of Dubbo services to perform self-testing on their published services. By simulating a real consumer process on the Admin console, calls can be made to the service provider, and the results can be verified to meet expectations.
 

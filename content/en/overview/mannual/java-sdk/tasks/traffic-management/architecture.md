@@ -9,6 +9,8 @@ type: docs
 weight: 1
 ---
 
+> This shopping demo uses its own legacy Admin and ports. For a separate current installation, [sign in on port 8888](/en/overview/reference/setup/install/). For managed services see [xDS traffic policies](/en/overview/mannual/control-plane/governance/).
+
 This task demonstrates the traffic control capabilities of Dubbo based on a simple online shopping mall microservice system.
 
 {{% alert title="Note" color="warning" %}}

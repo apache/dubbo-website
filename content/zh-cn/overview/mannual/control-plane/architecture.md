@@ -2,295 +2,95 @@
 aliases:
   - /zh/overview/reference/admin/architecture/
   - /zh-cn/overview/reference/admin/architecture/
-description: ""
-linkTitle: 架构与安装
-no_list: true
-title: Admin 整体架构与安装步骤
+title: "选择 Dubbo Admin 的安装方式"
+linkTitle: "架构与安装选项"
+description: "比较 CLI 与 Helm 的安装范围，复用 Istio，配置独立的应用命名空间和外部 Nacos、ZooKeeper。"
 type: docs
 weight: 1
-working_in_progress: true
+no_list: true
 ---
 
-回顾 [Dubbo 服务治理体系的总体架构](../../../what/overview/)，Admin 是服务治理控制面中的一个核心组件，负责微服务集群的服务治理、可视化展示等。
+第一次安装请从[一键安装与验证](../../../reference/setup/install/)开始。以下命令都在解压后的发布包目录执行。选择一个工具管理同一套安装，后续升级和卸载也使用它。
 
-## Admin 部署架构
+| 环境 | 入口 | 谁管理 Istio | 如何验证 |
+| --- | --- | --- | --- |
+| 空集群 | `./install.sh` | Dubbo CLI | 安装时自动验证，之后用 `dubbo-admin verify` |
+| 已有 Istio | `./install.sh --set istio.mode=existing` | 原有运维工具 | CLI 检查注入配置并运行示例调用 |
+| 已有 Istio，使用 Helm 管理发布 | `helm upgrade --install` | 原有运维工具 | 检查就绪状态并运行 `verify-demo.sh` |
 
-![admin-core-components.png](/imgs/v3/reference/admin/admin-core-components.png)
+CLI 与 Helm 共享[环境配置和组件选项](../profiles/)。可同时管理传统 Nacos 和 ZooKeeper 应用，也可以按需启用 Prometheus、Grafana、Jaeger，或指定已有服务地址。
 
-总体上来说，Admin 部署架构分为以下几个部分：
-* Admin 主进程，包括服务发现元数据管理、可视化控制台、安全认证策略管控、其他定制化服务治理能力等组件。
-* 强依赖组件，包括 Mysql 数据库、注册/配置/元数据中心（可以是 Kubernetes、Nacos、Zookeeper 等）
-* 可选依赖组件，包括 Prometheus、Grafana、Zipkin 等
+## 各组件如何协作
 
-## 安装 Admin
+- `dubbo-system` 中的 Admin 提供控制台和治理 API。Controller 负责接入应用、汇总服务与实例、维护接口绑定，并把治理策略写成 Istio 资源。
+- `dubbo-apps` 中每个托管 Deployment 都会获得 `dubbo-agent`。应用启动时，SDK 通过本地套接字声明自身提供和引用的接口。Controller 根据发现来源处理 Kubernetes Service、EndpointSlice、Nacos 实例或 [ZooKeeper 临时节点](../profiles/)。
+- Istiod 从服务目录和路由资源生成 xDS 配置。Istio 的 `grpc-agent` 模板为 Pod 提供引导配置与工作负载身份，Dubbo SDK 执行服务发现和路由。业务 RPC 在应用之间传输，控制台不转发请求。
 
-### Dubboctl 安装
-#### Download
-当前Dubboctl未正式发行，可按以下方式进行尝试。
-拉取Dubbo Admin并编译Dubboctl
-```shell
-git clone https://github.com/apache/dubbo-admin.git
-cd dubbo-admin/cmd/dubboctl
-go build -o dubboctl .
+## 使用 Helm 复用 Istio
+
+本例使用 Istio 1.31.1、默认修订版和 Helm 3.19 或更高版本。确认已有 `networking.istio.io/v1`、`security.istio.io/v1` API 和可用的 `grpc-agent` 注入模板。命名修订版需要把下面的 `istio-injection=enabled` 换成 `istio.io/rev=修订名`，不要同时设置两个标签。CLI 对应选项为 `--set istio.revision=修订名`。
+
+准备两个专用命名空间。已有命名空间先检查标签和工作负载，避免更改其他团队的注入范围。
+
+```sh
+kubectl create namespace dubbo-system
+kubectl label namespace dubbo-system istio-injection=disabled
+kubectl create namespace dubbo-apps
+kubectl label namespace dubbo-apps istio-injection=enabled dubbo.apache.org/enroll=dubbo-system
 ```
 
-将 dubboctl 放入可执行路径
-```shell
-ln -s dubbo-admin/cmd/dubboctl/dubboctl /usr/local/bin/dubboctl
-```
-#### Install
-安装过程会依次：
+使用包内与 Admin 版本一致的 chart。以下示例使用内置单机 Nacos。只需要 Kubernetes 时，在安装命令中追加 `--set nacos.mode=disabled`。
 
-1. 将用户自定义的配置profile以及set参数覆盖于默认profile，得到最终的profile
-```yaml
-# default profile
-apiVersion: dubbo.apache.org/v1alpha1
-kind: DubboOperator
-metadata:
-  namespace: dubbo-system
-spec:
-  profile: default
-  namespace: dubbo-system
-  componentsMeta:
-    admin:
-      enabled: true
-    grafana:
-      enabled: true
-      repoURL: https://grafana.github.io/helm-charts
-      version: 6.52.4
-    nacos:
-      enabled: true
-    zookeeper:
-      enabled: true
-      repoURL: https://charts.bitnami.com/bitnami
-      version: 11.1.6
-    prometheus:
-      enabled: true
-      repoURL: https://prometheus-community.github.io/helm-charts
-      version: 20.0.2
-    skywalking:
-      enabled: true
-      repoURL: https://apache.jfrog.io/artifactory/skywalking-helm
-      version: 4.3.0
-    zipkin:
-      enabled: true
-      repoURL: https://openzipkin.github.io/zipkin
-      version: 0.3.0
-```
-建议使用自定义profile进行配置，在componentsMeta中开启或关闭组件，在components下配置各组件。其中components下各组件的配置值都是helm chart的values，各组件的具体配置请参考：
-Grafana: https://github.com/grafana/helm-charts/blob/main/charts/grafana/README.md
-Zookeeper: https://github.com/bitnami/charts/tree/main/bitnami/zookeeper/#installing-the-chart
-Prometheus: https://github.com/prometheus-community/helm-charts/tree/main/charts
-Skywalking: https://github.com/apache/skywalking-kubernetes/blob/master/chart/skywalking/README.md
-Zipkin: https://github.com/openzipkin/zipkin-helm
-```yaml
-# customization profile
-apiVersion: dubbo.apache.org/v1alpha1
-kind: DubboOperator
-metadata:
-  namespace: dubbo-system
-spec:
-  profile: default
-  namespace: dubbo-system
-  componentsMeta:
-    admin:
-      enabled: true
-    grafana:
-      enabled: true
-      version: 6.31.0
-    prometheus:
-      enabled: false
-  components:
-    admin:
-      replicas: 3
-    grafana:
-      testFramework:
-        enabled: false
-```
-2. 根据profile拉取所需组件并生成manifest，目前Admin，Nacos已在本地，无需拉取；Grafana，Zookeeper，Prometheus，Skywalking，Zipkin将从官方chart库拉取，具体地址和版本可见上方default profile
-3. 将manifest应用于k8s集群
-```shell
-dubboctl manifest install # 使用默认 manifests 安装
-
-# or
-
-dubboctl manifest generate | kubectl apply -f -
+```sh
+CHART=./dubbo-admin-0.8.0.tgz
+helm show values "$CHART"
+helm upgrade --install dubbo-admin "$CHART" -n dubbo-system --wait --timeout 15m
+helm status dubbo-admin -n dubbo-system
+kubectl -n dubbo-system get deployments
+kubectl -n dubbo-apps create -f platform-demo.yaml
+./verify-demo.sh
 ```
 
-```shell
-dubboctl install --set spec.components.admin.replicas=2 # 设置组件的配置
+确认 `order` 的成功调用计数，再按[登录步骤](../../../reference/setup/install/)访问控制台。`helm status` 显示部署状态，示例脚本验证真实请求。若更改了 `apps`，创建示例和运行 `./verify-demo.sh 应用命名空间` 时也要使用新名称。
+
+Helm 首次安装会创建 Dubbo CRD、组件、准入 Webhook、控制台密码和管理证书。升级通过集群查询复用已有凭据。保护 Helm 发布历史和 Secret，离线 `helm template` 会生成新的敏感值，不要把输出提交到仓库或用来覆盖现有安装。
+
+## 使用已有 Nacos
+
+先准备上面的两个命名空间。在权限受限的本地文件 `nacos.env` 中，用两行 `KEY=value` 分别填写 `NACOS_USERNAME` 和 `NACOS_PASSWORD`。在两个命名空间创建同名 Secret。确认控制面和应用均能访问 Nacos 的服务端口和 gRPC 端口，默认分别为 8848 和 9848。
+
+```sh
+for ns in dubbo-system dubbo-apps; do
+  kubectl -n "$ns" create secret generic dubbo-nacos-auth --from-env-file=nacos.env
+done
 ```
 
-```shell
-dubboctl install --set spec.componentsMeta.admin.enabled=true, spec.componentsMeta.grafana.enabled=false
-# 开启或关闭组件
-```
-
-```shell
-dubboctl install --set spec.componentsMeta.grafana.repoURL=https://grafana.github.io/helm-charts, spec.componentsMeta.grafana.version=6.31.0
-# 设置需远程拉取组件的仓库地址与版本
-```
-
-检查安装效果
-```shell
-kubectl get pod -n dubbo-system
-```
-
-#### 打开 Admin 控制台
-```shell
-kubectl port-forward svc/dubbo-admin -n dubbo-system 38080:38080
-```
-
-打开浏览器，访问： `http://127.0.0.1:38080/`
-
-### Helm 安装
-
-获取图表
-```
-helm repo add https://charts.bitnami.com/bitnami
-helm repo add https://prometheus-community.github.io/helm-charts
-helm repo add https://grafana.github.io/helm-charts
-helm repo add https://apache.jfrog.io/artifactory/skywalking-helm
-helm repo add https://openzipkin.github.io/zipkin
-```
-安装 zookeeper
-```bash
-helm install zookeeper bitnami/zookeeper -n dubbo-system
-```
-
-安装 prometheus
-```bash
-helm install prometheus prometheus-community/prometheus -n dubbo-system
-```
-
-安装 grafana
-```bash
-helm install grafana grafana/grafana -n dubbo-system
-```
-
-安装 skywalking
-```bash
-helm install skywalking skywalking/skywalking -n dubbo-system
-```
-
-安装 zipkin
-```
-helm install zipkin openzipkin/zipkin -n dubbo-system
-```
-
-检查安装状态
-```shell
-helm ls -n dubbo-system ；kubectl get pods -n dubbo-system --output wide
-```
-
-### VM 安装
-#### Download
-下载 Dubbo Admin 发行版本
-```shell
-curl -L https://dubbo.apache.org/installer.sh | VERSION=0.1.0 sh -
-# Admin 要组织好发行版本
-```
-
-将 dubboctl 放入可执行路径
-```shell
-ln -s dubbo-admin-0.1.0/bin/dubbo-admin /usr/local/bin/dubbo-admin
-```
-#### Run
-```shell
-dubbo-admin run -f override-configuration.yml
-```
-## 配置手册 (Configuration)
-配置用于控制 dubbo-admin 的行为
-
+将以下内容保存为 `nacos-values.yaml`，替换地址和 Nacos 命名空间 ID。留空使用默认命名空间。`source` 指定托管应用默认发现来源。`traditional` 额外接入传统服务目录，两个分组必须不同。
 
 ```yaml
-# Environment type. Available values are: "kubernetes" or "universal"
-environment: universal # ENV: DUBBO_ENVIRONMENT
-# Mode in which Dubbo CP is running. Available values are: "standalone", "global", "zone"
-mode: standalone # ENV: DUBBO_MODE
-
-# Resource Store configuration
-store:
-  # Type of Store used in the Control Plane. Available values are: "kubernetes", "postgres" or "memory"
-  type: memory # ENV: DUBBO_STORE_TYPE
-
-  # Kubernetes Store configuration (used when store.type=kubernetes)
-  kubernetes:
-    # Namespace where Control Plane is installed to.
-    systemNamespace: dubbo-system # ENV: DUBBO_STORE_KUBERNETES_SYSTEM_NAMESPACE
-
-  # Postgres Store configuration (used when store.type=postgres)
-  mysql:
-    # Host of the Postgres DB
-    host: 127.0.0.1 # ENV: DUBBO_STORE_POSTGRES_HOST
-    # Port of the Postgres DB
-    port: 15432 # ENV: DUBBO_STORE_POSTGRES_PORT
-    # User of the Postgres DB
-    user: dubbo # ENV: DUBBO_STORE_POSTGRES_USER
-    # Password of the Postgres DB
-    password: dubbo # ENV: DUBBO_STORE_POSTGRES_PASSWORD
-    # Database name of the Postgres DB
-    dbName: dubbo # ENV: DUBBO_STORE_POSTGRES_DB_NAME
-    # Connection Timeout to the DB in seconds
-    connectionTimeout: 5 # ENV: DUBBO_STORE_POSTGRES_CONNECTION_TIMEOUT
-    # Maximum number of open connections to the database
-    # `0` value means number of open connections is unlimited
-    maxOpenConnections: 50 # ENV: DUBBO_STORE_POSTGRES_MAX_OPEN_CONNECTIONS
-    # Maximum number of connections in the idle connection pool
-    # <0 value means no idle connections and 0 means default max idle connections
-    maxIdleConnections: 50  # ENV: DUBBO_STORE_POSTGRES_MAX_IDLE_CONNECTIONS
-    # TLS settings
-    tls:
-      # Mode of TLS connection. Available values are: "disable", "verifyNone", "verifyCa", "verifyFull"
-      mode: disable # ENV: DUBBO_STORE_POSTGRES_TLS_MODE
-      # Path to TLS Certificate of the client. Used in verifyCa and verifyFull modes
-      certPath: # ENV: DUBBO_STORE_POSTGRES_TLS_CERT_PATH
-      # Path to TLS Key of the client. Used in verifyCa and verifyFull modes
-      keyPath: # ENV: DUBBO_STORE_POSTGRES_TLS_KEY_PATH
-      # Path to the root certificate. Used in verifyCa and verifyFull modes.
-      caPath: # ENV: DUBBO_STORE_POSTGRES_TLS_ROOT_CERT_PATH
-    # MinReconnectInterval controls the duration to wait before trying to
-    # re-establish the database connection after connection loss. After each
-    # consecutive failure this interval is doubled, until MaxReconnectInterval
-    # is reached. Successfully completing the connection establishment procedure
-    # resets the interval back to MinReconnectInterval.
-    minReconnectInterval: "10s" # ENV: DUBBO_STORE_POSTGRES_MIN_RECONNECT_INTERVAL
-    # MaxReconnectInterval controls the maximum possible duration to wait before trying
-    # to re-establish the database connection after connection loss.
-    maxReconnectInterval: "60s" # ENV: DUBBO_STORE_POSTGRES_MAX_RECONNECT_INTERVAL
-server:
-	port: 38080
-registry:
-  address: xxx
-metadata-center:
-  address: xxx
-config-center:
-	address: xxx
-external-services:
-  prometheus:
-      # Prometheus service name is "metrics" and is in the "telemetry" namespace
-		  # http://prometheus.<dubbo_namespace_name>:9090
-      url: "http://metrics.telemetry:9090/"
-  tracing:
-    # Enabled by default. Kiali will anyway fallback to disabled if
-    # Jaeger is unreachable.
-    enabled: true
-    # Jaeger service name is "tracing" and is in the "telemetry" namespace.
-    # Make sure the URL you provide corresponds to the non-GRPC enabled endpoint
-    # if you set "use_grpc" to false.
-    in_cluster_url: 'http://tracing.telemetry:16685/jaeger'
-    use_grpc: true
-    # Public facing URL of Jaeger
-    url: 'http://my-jaeger-host/jaeger'
-	grafana:
-      enabled: true
-      # Grafana service name is "grafana" and is in the "telemetry" namespace.
-      in_cluster_url: 'http://grafana.telemetry:3000/'
-      # Public facing URL of Grafana
-      url: 'http://my-ingress-host/grafana'
-
-# 更多配置
+source: nacos
+nacos:
+  mode: existing
+  address: nacos.registry.svc:8848
+  namespace: ""
+  secret: dubbo-nacos-auth
+  group: DUBBO_XDS
+  traditional: true
+  traditionalGroup: DEFAULT_GROUP
 ```
-#### 打开 Admin 控制台
 
-打开浏览器，访问： `http://127.0.0.1:38080/`
+在已有 Istio 环境选择以下一种方式。CLI 的 `production` 配置启动两个 Admin 和两个 Controller 副本，并要求外部 Nacos 提供凭据，或明确禁用 Nacos。需要 CLI 同时安装 Istio 时，去掉 `--set istio.mode=existing`。
+
+```sh
+./install.sh --profile production --set existingNamespaces=true \
+  --set istio.mode=existing -f nacos-values.yaml --timeout 15m
+```
+
+如果由 Helm 管理，请改用以下命令。
+
+```sh
+helm upgrade --install dubbo-admin ./dubbo-admin-0.8.0.tgz -n dubbo-system \
+  -f nacos-values.yaml --set profile=production --wait --timeout 15m
+```
+
+CLI 的 `--profile`、`existingNamespaces` 和 `istio.mode` 属于安装器参数。Helm 只读取 chart 中的值。两种方式都应单独规划外部注册中心的高可用、备份和访问控制。
