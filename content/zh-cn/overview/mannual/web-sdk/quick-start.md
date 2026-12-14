@@ -6,11 +6,11 @@ type: docs
 weight: 1
 ---
 
-Web SDK 从 Protobuf 服务描述符创建带类型的 TypeScript 客户端。本示例从浏览器调用 Node.js 提供者的 `ExampleService.Say`，可在页面切换 Triple HTTP JSON 和 gRPC-Web。[Web 示例源码](https://github.com/apache/dubbo-js/tree/dubbo3/example/dubbo-web-example)
+Web SDK 从 Protobuf 服务描述符创建带类型的 TypeScript 客户端。本示例从浏览器调用 Node.js 提供者的 `ExampleService.Say`，可在页面切换 Triple HTTP JSON 和 gRPC-Web。[Web 示例源码](https://github.com/apache/dubbo-js/tree/dubbo3-3.0.0/example/dubbo-web-example)
 
 ## 运行示例
 
-使用 Node.js 22 和 pnpm 8.15.9。从 `dubbo-js` 仓库的 `dubbo3` 分支根目录安装依赖并构建工作区。示例已附带生成的 TypeScript 文件。
+使用 Node.js 22 和 pnpm 8.15.9。从 `dubbo-js` 仓库的 `dubbo3-3.0.0` 标签根目录安装依赖并构建工作区。示例已附带生成的 TypeScript 文件。
 
 ```sh
 pnpm install --frozen-lockfile --ignore-scripts
@@ -45,7 +45,7 @@ DUBBO_REPLY_DELAY_MS=3000 pnpm --filter dubbo-node-example server
 
 ## 创建带类型的客户端
 
-[示例 Proto](https://github.com/apache/dubbo-js/blob/dubbo3/example/dubbo-web-example/src/util/proto/example.proto) 定义服务名称和消息结构，保持提供者和浏览器示例里的两份 Proto 一致。修改后，在仓库根目录为两端重新生成绑定。该步骤需要安装 `protoc`。
+[示例 Proto](https://github.com/apache/dubbo-js/blob/dubbo3-3.0.0/example/dubbo-web-example/src/util/proto/example.proto) 定义服务名称和消息结构，保持提供者和浏览器示例里的两份 Proto 一致。修改后，在仓库根目录为两端重新生成绑定。该步骤需要安装 `protoc`。
 
 ```sh
 pnpm --filter @apachedubbo/protoc-gen-apache-dubbo-es build

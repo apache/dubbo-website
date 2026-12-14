@@ -6,7 +6,7 @@ type: docs
 weight: 1
 ---
 
-[Dubbo 3.3 开发分支的可选模块 dubbo-xds](https://github.com/apache/dubbo/tree/3.3/dubbo-xds) 让 Java SDK 直接消费 Istio 下发的 xDS 资源。应用通过本机 `pilot-agent` 订阅控制面，业务请求由 SDK 直接发往工作负载。本文针对 Istio 1.31.1 的 `grpc-agent` 部署方式。使用前确认所选构建包含该模块，且控制面生成所需的 gRPC 资源。
+[Dubbo 3.3.8 的可选模块 dubbo-xds](https://github.com/apache/dubbo/tree/3.3.8/dubbo-xds) 让 Java SDK 直接消费 Istio 下发的 xDS 资源。应用通过本机 `pilot-agent` 订阅控制面，业务请求由 SDK 直接发往工作负载。本文针对 Istio 1.31.1 的 `grpc-agent` 部署方式。使用前确认所选构建包含该模块，且控制面生成所需的 gRPC 资源。
 
 ## 先选接入方式
 
@@ -119,7 +119,7 @@ class XdsExample {
 
 ## 在隔离环境验证
 
-[可运行示例](https://github.com/apache/dubbo/tree/3.3/dubbo-test/xds/istio#native-dubbo-application-assembly) 使用独立的 echo 接口。以下命令从 Java 仓库根目录构建，在指定 Istio 测试集群创建 `dubbo-xds-native` 命名空间及测试资源。仅在专用环境执行，先确认同名空间未被占用。
+[可运行示例](https://github.com/apache/dubbo/tree/3.3.8/dubbo-test/xds/istio#native-dubbo-application-assembly) 使用独立的 echo 接口。以下命令从 Java 仓库根目录构建，在指定 Istio 测试集群创建 `dubbo-xds-native` 命名空间及测试资源。仅在专用环境执行，先确认同名空间未被占用。
 
 ```sh
 mvn -P xds-native-test -pl dubbo-test/xds -am -Dmaven.test.skip=true package

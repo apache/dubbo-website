@@ -44,7 +44,7 @@ DUBBO_REGISTRY_URL='zookeeper://127.0.0.1:2181' pnpm --filter dubbo-node-example
 
 在 `publish()` 或 `reference()` 中通过 `registryIds` 选择注册中心。注册中心配置中的 `register` 和 `subscribe` 分别控制是否参与发布和发现。SDK 会合并多个注册中心返回的地址，同一地址优先采用较新的数据。注册中心读取失败时，最近一次成功的快照可在 `discovery.maxStaleMs` 内继续使用。用 `status().registries` 查看实例和映射快照的状态。
 
-Nacos 开启鉴权时，为示例设置 `DUBBO_REGISTRY_USERNAME` 和 `DUBBO_REGISTRY_PASSWORD`。使用 Nacos v3 作为元数据中心的 Node.js 提供者还需要可写入接口映射和远程元数据的 Config 账号。为提供者设置 `DUBBO_NACOS_WRITER_USERNAME` 和 `DUBBO_NACOS_WRITER_PASSWORD`，也可直接设置 `nacosConfigWriter`。消费者使用运行时账号。如果 Nacos 部署限制 Config 写入，可通过 `metadataReport.registry` 选择与 Java 共享的独立元数据中心。[Nacos HTTP API 配置](https://github.com/apache/dubbo-js/blob/dubbo3/packages/dubbo-node/README.md#nacos-http-apis)
+Nacos 开启鉴权时，为示例设置 `DUBBO_REGISTRY_USERNAME` 和 `DUBBO_REGISTRY_PASSWORD`。使用 Nacos v3 作为元数据中心的 Node.js 提供者还需要可写入接口映射和远程元数据的 Config 账号。为提供者设置 `DUBBO_NACOS_WRITER_USERNAME` 和 `DUBBO_NACOS_WRITER_PASSWORD`，也可直接设置 `nacosConfigWriter`。消费者使用运行时账号。如果 Nacos 部署限制 Config 写入，可通过 `metadataReport.registry` 选择与 Java 共享的独立元数据中心。[Nacos HTTP API 配置](https://github.com/apache/dubbo-js/blob/dubbo3-3.0.0/packages/dubbo-node/README.md#nacos-http-apis)
 
 如需用 Nacos 发现实例、用 ZooKeeper 存储元数据，把下面的 `registry` 和 `metadataReport` 一起传给 `createDubbo()`。使用内嵌 Derby 的 Nacos 可采用这种方式处理并发发布。Java 侧设置 `dubbo.registry.use-as-metadata-center=false` 和 `dubbo.metadata-report.address=zookeeper://127.0.0.1:2181`。
 

@@ -6,7 +6,7 @@ type: docs
 weight: 5
 ---
 
-Use a build of the [Dubbo Java 3.3 development branch](https://github.com/apache/dubbo/pull/16702) that includes `setContentTypes` and `setContentType`. Releases 3.3.0 and 3.3.7 do not include these settings or the `TripleCodec` extension. Keep the default binary path for older peers.
+Use a build of the [Dubbo Java 3.3.8](https://github.com/apache/dubbo/tree/3.3.8) that includes `setContentTypes` and `setContentType`. Releases 3.3.0 and 3.3.7 do not include these settings or the `TripleCodec` extension. Keep the default binary path for older peers.
 
 ## Switch one method to ProtoJSON
 
@@ -73,7 +73,7 @@ reference.setParameters(Collections.singletonMap("tri.http-version", "1.1"));
 
 ## Extend unary HTTP encoding
 
-Implement `mediaType`, `encode` and `decode` on [TripleCodec](https://github.com/apache/dubbo/blob/3.3/dubbo-rpc/dubbo-rpc-triple/src/main/java/org/apache/dubbo/rpc/protocol/tri/TripleCodec.java). This [Base64 example](https://github.com/apache/dubbo-js/blob/dubbo3/packages/dubbo-node-test/java/src/codec/Base64Codec.java) reports `application/vnd.triple.base64`. Register the following mapping in `META-INF/dubbo/org.apache.dubbo.rpc.protocol.tri.TripleCodec` on both classpaths.
+Implement `mediaType`, `encode` and `decode` on [TripleCodec](https://github.com/apache/dubbo/blob/3.3.8/dubbo-rpc/dubbo-rpc-triple/src/main/java/org/apache/dubbo/rpc/protocol/tri/TripleCodec.java). This [Base64 example](https://github.com/apache/dubbo-js/blob/dubbo3-3.0.0/packages/dubbo-node-test/java/src/codec/Base64Codec.java) reports `application/vnd.triple.base64`. Register the following mapping in `META-INF/dubbo/org.apache.dubbo.rpc.protocol.tri.TripleCodec` on both classpaths.
 
 ```properties
 base64=org.apache.dubbo.js.interop.Base64Codec
@@ -85,4 +85,4 @@ See [Node.js](../../../../../nodejs-sdk/content-type/), [Python](../../../../../
 
 ## Check message limits and version matching
 
-The 3.3 development branch reads `dubbo.protocol.triple.max-message-size` in bytes from global configuration. For example, set `dubbo.protocol.triple.max-message-size=4194304` in `dubbo.properties` for a 4 MiB limit. Check decompressed sizes too. For header or service version mismatches compare the global values of `dubbo.rpc.tri.support-no-lower-header`, `dubbo.rpc.tri.ignore-1.0.0-version` and `dubbo.rpc.tri.resolve-fallback-to-default`.
+Dubbo Java 3.3.8 reads `dubbo.protocol.triple.max-message-size` in bytes from global configuration. For example, set `dubbo.protocol.triple.max-message-size=4194304` in `dubbo.properties` for a 4 MiB limit. Check decompressed sizes too. For header or service version mismatches compare the global values of `dubbo.rpc.tri.support-no-lower-header`, `dubbo.rpc.tri.ignore-1.0.0-version` and `dubbo.rpc.tri.resolve-fallback-to-default`.

@@ -91,4 +91,4 @@ class Base64Codec:
 extensions.register(TripleCodec, "base64", Base64Codec)
 ```
 
-Pass `ServiceConfig(content_types=("application/grpc+proto", Base64Codec.content_type))` on the provider and `ReferenceConfig(content_type=Base64Codec.content_type)` on the consumer. Packaged plugins use the `apache_dubbo.triple_codec` entry point group. The suffix must match `[a-z][a-z0-9-]{0,47}`. Allocate a new suffix for incompatible revisions. See the [cross-language example](https://github.com/apache/dubbo-python/blob/main/tests/interop/content_type.py) and [Java SPI](../../java-sdk/tasks/protocols/triple/content-type/).
+Pass `ServiceConfig(content_types=("application/grpc+proto", Base64Codec.content_type))` on the provider and `ReferenceConfig(content_type=Base64Codec.content_type)` on the consumer. Packaged plugins use the `apache_dubbo.triple_codec` entry point group. The suffix must match `[a-z][a-z0-9-]{0,47}`. Allocate a new suffix for incompatible revisions. See the [cross-language example](https://github.com/apache/dubbo-python/blob/v3.0.0/tests/interop/content_type.py) and [Java SPI](../../java-sdk/tasks/protocols/triple/content-type/).

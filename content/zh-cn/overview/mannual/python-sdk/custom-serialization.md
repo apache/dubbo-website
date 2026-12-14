@@ -92,4 +92,4 @@ class Base64Codec:
 extensions.register(TripleCodec, "base64", Base64Codec)
 ```
 
-提供者传入 `ServiceConfig(content_types=("application/grpc+proto", Base64Codec.content_type))`，消费者传入 `ReferenceConfig(content_type=Base64Codec.content_type)`。打包为插件时使用 `apache_dubbo.triple_codec` 入口点。后缀匹配 `[a-z][a-z0-9-]{0,47}`，不兼容的升级改用新后缀。参见[跨语言完整示例](https://github.com/apache/dubbo-python/blob/main/tests/interop/content_type.py)和 [Java SPI](../../java-sdk/tasks/protocols/triple/content-type/)。
+提供者传入 `ServiceConfig(content_types=("application/grpc+proto", Base64Codec.content_type))`，消费者传入 `ReferenceConfig(content_type=Base64Codec.content_type)`。打包为插件时使用 `apache_dubbo.triple_codec` 入口点。后缀匹配 `[a-z][a-z0-9-]{0,47}`，不兼容的升级改用新后缀。参见[跨语言完整示例](https://github.com/apache/dubbo-python/blob/v3.0.0/tests/interop/content_type.py)和 [Java SPI](../../java-sdk/tasks/protocols/triple/content-type/)。

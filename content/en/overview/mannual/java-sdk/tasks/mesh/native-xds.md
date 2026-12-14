@@ -6,7 +6,7 @@ type: docs
 weight: 1
 ---
 
-The [optional dubbo-xds module on the 3.3 development branch](https://github.com/apache/dubbo/tree/3.3/dubbo-xds) lets the Java SDK consume Istio resources. The SDK subscribes through the local `pilot-agent` and sends business calls directly to workloads. This guide targets the Istio 1.31.1 `grpc-agent` deployment. Check that your build includes the module and that your control plane generates the required gRPC resources.
+The [optional dubbo-xds module in Dubbo Java 3.3.8](https://github.com/apache/dubbo/tree/3.3.8/dubbo-xds) lets the Java SDK consume Istio resources. The SDK subscribes through the local `pilot-agent` and sends business calls directly to workloads. This guide targets the Istio 1.31.1 `grpc-agent` deployment. Check that your build includes the module and that your control plane generates the required gRPC resources.
 
 ## Choose the integration
 
@@ -119,7 +119,7 @@ For routes that can also select payments, supply the following JSON string as `x
 
 ## Verify in isolation
 
-The [runnable example](https://github.com/apache/dubbo/tree/3.3/dubbo-test/xds/istio#native-dubbo-application-assembly) has its own echo service. These commands build from the Java repository root and create the `dubbo-xds-native` namespace and fixtures on the selected Istio test cluster. Use a dedicated environment and check for existing resources first.
+The [runnable example](https://github.com/apache/dubbo/tree/3.3.8/dubbo-test/xds/istio#native-dubbo-application-assembly) has its own echo service. These commands build from the Java repository root and create the `dubbo-xds-native` namespace and fixtures on the selected Istio test cluster. Use a dedicated environment and check for existing resources first.
 
 ```sh
 mvn -P xds-native-test -pl dubbo-test/xds -am -Dmaven.test.skip=true package

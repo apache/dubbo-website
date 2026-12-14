@@ -6,7 +6,7 @@ type: docs
 weight: 5
 ---
 
-本页对应 [Dubbo Java 3.3 开发分支](https://github.com/apache/dubbo/pull/16702)。使用包含 `setContentTypes` 和 `setContentType` 的构建。3.3.0 和 3.3.7 发布包没有这些新配置和 `TripleCodec` 扩展。与旧服务互通时，保留默认二进制路径。
+本页对应 [Dubbo Java 3.3.8](https://github.com/apache/dubbo/tree/3.3.8)。使用包含 `setContentTypes` 和 `setContentType` 的构建。3.3.0 和 3.3.7 发布包没有这些新配置和 `TripleCodec` 扩展。与旧服务互通时，保留默认二进制路径。
 
 ## 只把一个方法切换为 ProtoJSON
 
@@ -73,7 +73,7 @@ reference.setParameters(Collections.singletonMap("tri.http-version", "1.1"));
 
 ## 自定义一元编解码器
 
-实现 [TripleCodec](https://github.com/apache/dubbo/blob/3.3/dubbo-rpc/dubbo-rpc-triple/src/main/java/org/apache/dubbo/rpc/protocol/tri/TripleCodec.java) 的 `mediaType`、`encode` 和 `decode`。例如[这个 Base64 实现](https://github.com/apache/dubbo-js/blob/dubbo3/packages/dubbo-node-test/java/src/codec/Base64Codec.java)返回 `application/vnd.triple.base64`。在双方 classpath 的 `META-INF/dubbo/org.apache.dubbo.rpc.protocol.tri.TripleCodec` 注册以下映射。
+实现 [TripleCodec](https://github.com/apache/dubbo/blob/3.3.8/dubbo-rpc/dubbo-rpc-triple/src/main/java/org/apache/dubbo/rpc/protocol/tri/TripleCodec.java) 的 `mediaType`、`encode` 和 `decode`。例如[这个 Base64 实现](https://github.com/apache/dubbo-js/blob/dubbo3-3.0.0/packages/dubbo-node-test/java/src/codec/Base64Codec.java)返回 `application/vnd.triple.base64`。在双方 classpath 的 `META-INF/dubbo/org.apache.dubbo.rpc.protocol.tri.TripleCodec` 注册以下映射。
 
 ```properties
 base64=org.apache.dubbo.js.interop.Base64Codec
@@ -85,4 +85,4 @@ base64=org.apache.dubbo.js.interop.Base64Codec
 
 ## 排查消息大小和版本匹配
 
-3.3 开发分支从全局配置读取 `dubbo.protocol.triple.max-message-size`（字节）。例如在 `dubbo.properties` 写入 `dubbo.protocol.triple.max-message-size=4194304` 将上限设为 4 MiB。压缩消息还要检查解压后的大小。若代理与服务端的头或版本匹配行为不一致，核对 `dubbo.rpc.tri.support-no-lower-header`、`dubbo.rpc.tri.ignore-1.0.0-version` 和 `dubbo.rpc.tri.resolve-fallback-to-default` 的全局值。
+3.3.8 从全局配置读取 `dubbo.protocol.triple.max-message-size`（字节）。例如在 `dubbo.properties` 写入 `dubbo.protocol.triple.max-message-size=4194304` 将上限设为 4 MiB。压缩消息还要检查解压后的大小。若代理与服务端的头或版本匹配行为不一致，核对 `dubbo.rpc.tri.support-no-lower-header`、`dubbo.rpc.tri.ignore-1.0.0-version` 和 `dubbo.rpc.tri.resolve-fallback-to-default` 的全局值。

@@ -37,7 +37,7 @@ Set `dubbo.application.service-discovery.migration=FORCE_APPLICATION` on Java co
 
 The Node.js publisher uses `application.metadataType: "local"` by default. For remote metadata, set `dubbo.application.metadata-type=remote` on the Java provider or `application.metadataType: "remote"` on the Node.js provider. Point Java's `dubbo.metadata-report.address` and Node.js's `metadataReport.registry` at the same metadata store, using a registry ID for the Node.js setting. The store holds the interface-to-application mappings and the remote metadata keyed by revision.
 
-For Nacos 3.2, Node.js can select HTTP v3 with `nacosApiVersion=v3`. Use the Java registry client's address format on the Java side. Both clients must be able to read the same instance and metadata records. With TLS, configure trust for local metadata reads via `connection.tls`. A Reference can override the TLS settings for its RPC connections. [TLS for discovered services](https://github.com/apache/dubbo-js/blob/dubbo3/packages/dubbo-node/README.md#tls-for-discovered-services)
+For Nacos 3.2, Node.js can select HTTP v3 with `nacosApiVersion=v3`. Use the Java registry client's address format on the Java side. Both clients must be able to read the same instance and metadata records. With TLS, configure trust for local metadata reads via `connection.tls`. A Reference can override the TLS settings for its RPC connections. [TLS for discovered services](https://github.com/apache/dubbo-js/blob/dubbo3-3.0.0/packages/dubbo-node/README.md#tls-for-discovered-services)
 
 ## Triple IDL with Protobuf
 
@@ -64,9 +64,9 @@ try {
 }
 ```
 
-In the reverse direction, run the [Node.js provider with a registry](../service-discovery/). In Java, create a `ReferenceConfig` for the generated service interface, set `protocol` to `tri`, and use the Node.js provider's group and version (`dubbo` and `1.0.0` in the example). Add the reference and registry to `DubboBootstrap` and start it. Use the generated stub obtained from `reference.get()` to call the service. The regression suite below exercises discovery and calls in both directions with real Java processes. [Java consumer implementation in the interoperability suite](https://github.com/apache/dubbo-js/blob/dubbo3/packages/dubbo-node-test/java/src/main/java/org/apache/dubbo/js/interop/DiscoveryMain.java)
+In the reverse direction, run the [Node.js provider with a registry](../service-discovery/). In Java, create a `ReferenceConfig` for the generated service interface, set `protocol` to `tri`, and use the Node.js provider's group and version (`dubbo` and `1.0.0` in the example). Add the reference and registry to `DubboBootstrap` and start it. Use the generated stub obtained from `reference.get()` to call the service. The regression suite below exercises discovery and calls in both directions with real Java processes. [Java consumer implementation in the interoperability suite](https://github.com/apache/dubbo-js/blob/dubbo3-3.0.0/packages/dubbo-node-test/java/src/main/java/org/apache/dubbo/js/interop/DiscoveryMain.java)
 
-For direct calls, put `url: "http://127.0.0.1:50051"` on the Node.js reference. Use `http://` for cleartext HTTP/2 and `https://` for TLS. A Node.js client managing its own transport can also use `createTripleTransport()` with `createPromiseClient()`. [Triple transport reference](https://github.com/apache/dubbo-js/blob/dubbo3/packages/dubbo-node/README.md#call-dubbo-java-33-with-protobuf)
+For direct calls, put `url: "http://127.0.0.1:50051"` on the Node.js reference. Use `http://` for cleartext HTTP/2 and `https://` for TLS. A Node.js client managing its own transport can also use `createTripleTransport()` with `createPromiseClient()`. [Triple transport reference](https://github.com/apache/dubbo-js/blob/dubbo3-3.0.0/packages/dubbo-node/README.md#call-dubbo-java-33-with-protobuf)
 
 ### Discovery interface and request path
 
@@ -155,7 +155,7 @@ try {
 }
 ```
 
-The example returns `Hello, Ada` and also invokes `findProfile(long)` with `9007199254740993n`. To run it with direct URLs, omit the registry variables on both processes. The client defaults to `http://127.0.0.1:50052`. Use `client:java http-json Ada` to exercise the Java provider's HTTP/1.1 JSON `greet` endpoint. [Java provider and Node.js client source](https://github.com/apache/dubbo-js/tree/dubbo3/example/dubbo-node-example)
+The example returns `Hello, Ada` and also invokes `findProfile(long)` with `9007199254740993n`. To run it with direct URLs, omit the registry variables on both processes. The client defaults to `http://127.0.0.1:50052`. Use `client:java http-json Ada` to exercise the Java provider's HTTP/1.1 JSON `greet` endpoint. [Java provider and Node.js client source](https://github.com/apache/dubbo-js/tree/dubbo3-3.0.0/example/dubbo-node-example)
 
 | Java data | Node.js representation with Hessian2 |
 | --- | --- |
@@ -164,7 +164,7 @@ The example returns `Hello, Ada` and also invokes `findProfile(long)` with `9007
 | Generic `List`, `Set`, or `Map` | Keep erased class names such as `java.util.Map` in the method signature. Use `parameterSchemas` and `returnSchema` for element, key, and value types. Supply native `Map` and `Set` where appropriate. |
 | Shared objects or cyclic graphs | Wrapper preserves identity within each argument or reply. |
 
-[Hessian2 value schema reference](https://github.com/apache/dubbo-js/blob/dubbo3/packages/dubbo-node/README.md#hessian2-value-schemas)
+[Hessian2 value schema reference](https://github.com/apache/dubbo-js/blob/dubbo3-3.0.0/packages/dubbo-node/README.md#hessian2-value-schemas)
 
 ### Bound Hessian2 replies
 
@@ -181,4 +181,4 @@ pnpm --filter @apachedubbo/protoc-gen-apache-dubbo-es build
 pnpm --filter @apachedubbo/dubbo-node-test test:interop
 ```
 
-[Java interoperability test instructions](https://github.com/apache/dubbo-js/tree/dubbo3/packages/dubbo-node-test#dubbo-java-interoperability)
+[Java interoperability test instructions](https://github.com/apache/dubbo-js/tree/dubbo3-3.0.0/packages/dubbo-node-test#dubbo-java-interoperability)

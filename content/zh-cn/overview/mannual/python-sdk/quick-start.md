@@ -15,10 +15,10 @@ weight: 1
 
 ## 安装
 
-本手册对应 [dubbo-python main](https://github.com/apache/dubbo-python/tree/main) 的新版 Beta API，要求 Python 3.11 或更高版本。使用以下源码安装方式可获得本手册使用的配置和 Triple 功能。若从 PyPI 安装 `apache-dubbo`，请先核对版本是否包含这些 API。
+本手册使用 [Dubbo Python 3.0.0](https://github.com/apache/dubbo-python/tree/v3.0.0)，要求 Python 3.11 或更高版本。下面从对应标签安装，以便后续直接运行仓库中的示例。已有项目也可以用 `python -m pip install apache-dubbo==3.0.0` 安装。
 
 ```sh
-git clone --branch main https://github.com/apache/dubbo-python.git
+git clone --branch v3.0.0 https://github.com/apache/dubbo-python.git
 cd dubbo-python
 python3 -m venv .venv
 . .venv/bin/activate
@@ -92,4 +92,4 @@ asyncio.run(main())
 - 旧版生成的 stub 需用新的 [Protobuf 插件](../streaming/) 从原始 IDL 重新生成。使用 `tri://` 时也要在提供者启用 Triple。
 - 将直连改为[注册中心发现](../service-discovery/)，或在同一个端口上[选择不同的 Triple 编码](../custom-serialization/)。
 
-[完整的双进程示例](https://github.com/apache/dubbo-python/tree/main/samples/basics/01_hello_world)
+[完整的双进程示例](https://github.com/apache/dubbo-python/tree/v3.0.0/samples/basics/01_hello_world)

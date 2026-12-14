@@ -10,7 +10,7 @@ weight: 4
 
 ## Replace a direct URL
 
-From the [quick start](../quick-start/) checkout, start the example dependencies with Docker Compose. The [registry sample](https://github.com/apache/dubbo-python/tree/main/samples/basics/04_registry) uses ZooKeeper by default.
+From the [quick start](../quick-start/) checkout, start the example dependencies with Docker Compose. The [registry sample](https://github.com/apache/dubbo-python/tree/v3.0.0/samples/basics/04_registry) uses ZooKeeper by default.
 
 ```sh
 python -m pip install '.[zookeeper,nacos]'
@@ -75,4 +75,4 @@ greeter = app.refer(Greeter)
 2. Checked references wait three seconds by default. Adjust `ConsumerConfig.check_reference_timeout`. On references, `check=False` permits startup without a provider. On registries and metadata reports, it enables background recovery from connection failures. `init=False` defers reference creation and `lazy=True` defers dialing. Invalid settings still fail.
 3. `enable_empty_protection=True` preserves the previous set during brief empty notifications for up to 30 seconds by default. It also delays removal of the final provider. Optional registries can use `file` for a private writable SQLite snapshot with a default TTL of 30 seconds. Plan to remove stale interface entries after a crash when using `dynamic=False`.
 
-See [configuration and governance](../configuration/) and the [two-version example](https://github.com/apache/dubbo-python/tree/main/samples/basics/10_group_version).
+See [configuration and governance](../configuration/) and the [two-version example](https://github.com/apache/dubbo-python/tree/v3.0.0/samples/basics/10_group_version).

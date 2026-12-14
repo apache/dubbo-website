@@ -61,7 +61,7 @@ Dubbo Admin 通过 Grafana 展示应用和实例日志。先准备 Loki 或 Elas
 
 ## 配置日志入口
 
-1. 从[日志集成示例](https://github.com/apache/dubbo-admin/blob/develop/docs/observability-log-integration.md)选择一种 Collector 配置，替换命名空间、采集路径、端点和凭据。保留现有链路采集管道。确保新日志带有应用名 `app`、与 Admin 一致的 `pod_ip` 和时间戳。
+1. 从[日志集成示例](https://github.com/apache/dubbo-admin/blob/v0.8.0/docs/observability-log-integration.md)选择一种 Collector 配置，替换命名空间、采集路径、端点和凭据。保留现有链路采集管道。确保新日志带有应用名 `app`、与 Admin 一致的 `pod_ip` 和时间戳。
 2. 在 Admin 配置中指定浏览器可访问的 Grafana 地址。下例使用 Loki。使用 Elasticsearch 时按上面的示例一并替换三个 URL。
 
 ```yaml
@@ -78,4 +78,4 @@ console:
 
 从应用链路页打开 Jaeger trace，在对应 RPC span 中选择 **Provider Request Rate** 或 **Consumer Request Rate**。Grafana 在右侧查询该 span 开始前后各五分钟的聚合速率。匹配维度为应用、接口和方法，同名接口的不同分组或版本可能合并。根据实际调用侧选择链接。
 
-复用 [Java 与 Go 的指标看板](https://github.com/apache/dubbo-admin/blob/develop/docs/observability-metric-compatibility.md)时，实例选择使用不带端口的 IP。若 RPC 序列缺少 `ip`，检查 `dubbo_application_info_total` 能否关联到相同的抓取目标。已有部署更换 Collector 配置和 Grafana 数据源后，需要重启对应组件，按[链路与指标配置](https://github.com/apache/dubbo-admin/blob/develop/docs/observability-trace-to-metric.md)核对新 span 的属性和 Prometheus 标签。
+复用 [Java 与 Go 的指标看板](https://github.com/apache/dubbo-admin/blob/v0.8.0/docs/observability-metric-compatibility.md)时，实例选择使用不带端口的 IP。若 RPC 序列缺少 `ip`，检查 `dubbo_application_info_total` 能否关联到相同的抓取目标。已有部署更换 Collector 配置和 Grafana 数据源后，需要重启对应组件，按[链路与指标配置](https://github.com/apache/dubbo-admin/blob/v0.8.0/docs/observability-trace-to-metric.md)核对新 span 的属性和 Prometheus 标签。

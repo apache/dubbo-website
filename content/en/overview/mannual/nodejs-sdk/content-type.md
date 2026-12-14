@@ -6,7 +6,7 @@ type: docs
 weight: 5
 ---
 
-Use the [dubbo3 branch of dubbo-js](https://github.com/apache/dubbo-js/tree/dubbo3/packages/dubbo-node) and build the [quick start](../quick-start/). The example server reads two environment variables to advertise four formats and a reachable HTTP/1.1 port.
+Use the [dubbo-js 3.0.0](https://github.com/apache/dubbo-js/tree/dubbo3-3.0.0/packages/dubbo-node) and build the [quick start](../quick-start/). The example server reads two environment variables to advertise four formats and a reachable HTTP/1.1 port.
 
 ```sh
 DUBBO_TRIPLE_MEDIA=1 DUBBO_ADVERTISED_JSON_PORT=8080 pnpm --filter dubbo-node-example server

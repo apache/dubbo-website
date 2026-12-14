@@ -34,11 +34,11 @@ const reply = await client.say({ sentence: "Ada" }, { timeoutMs: 1500 });
 console.log(reply.sentence);
 ```
 
-对 Dubbo Java 的 HTTP/1.1 IDL 端点，互操作用例验证了 3.3.7 在禁用重复的 observer 映射后，同步一元映射可用。用例中的 3.3.0 提供者在该路径返回 HTTP 404。接入时检查具体端点提供的协议和方法映射。[Dubbo Java HTTP/1.1 兼容性说明](https://github.com/apache/dubbo-js/blob/dubbo3/packages/dubbo-web/README.md#http11-interoperability-with-dubbo-java)
+对 Dubbo Java 的 HTTP/1.1 IDL 端点，互操作用例验证了 3.3.7 在禁用重复的 observer 映射后，同步一元映射可用。用例中的 3.3.0 提供者在该路径返回 HTTP 404。接入时检查具体端点提供的协议和方法映射。[Dubbo Java HTTP/1.1 兼容性说明](https://github.com/apache/dubbo-js/blob/dubbo3-3.0.0/packages/dubbo-web/README.md#http11-interoperability-with-dubbo-java)
 
 ## 按调用选择消息格式 {#content-type}
 
-以下示例使用 [dubbo3 分支](https://github.com/apache/dubbo-js/tree/dubbo3/packages/dubbo-web)的 Web SDK。沿用快速开始的前端代理，提供者需同时开放两种格式。打开浏览器 Network 面板可看到第一个 POST 使用裸 Protobuf，第二个恢复为 JSON。
+以下示例使用 [Dubbo JS 3.0.0](https://github.com/apache/dubbo-js/tree/dubbo3-3.0.0/packages/dubbo-web)的 Web SDK。沿用快速开始的前端代理，提供者需同时开放两种格式。打开浏览器 Network 面板可看到第一个 POST 使用裸 Protobuf，第二个恢复为 JSON。
 
 ```ts
 import { createPromiseClient } from "@apachedubbo/dubbo";
@@ -108,4 +108,4 @@ cors.setAllowedHeaders(new String[] {
 | 流式响应集中到达 | 检查网关与反向代理的响应缓冲设置。 |
 | `DeadlineExceeded`、`Canceled` 或 `ResourceExhausted` | 检查 `timeoutMs`、`AbortSignal` 或 `readMaxBytes` 和 `writeMaxBytes` 的设置。 |
 
-[Web SDK API 与大小限制](https://github.com/apache/dubbo-js/tree/dubbo3/packages/dubbo-web)
+[Web SDK API 与大小限制](https://github.com/apache/dubbo-js/tree/dubbo3-3.0.0/packages/dubbo-web)

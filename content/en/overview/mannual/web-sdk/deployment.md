@@ -34,11 +34,11 @@ const reply = await client.say({ sentence: "Ada" }, { timeoutMs: 1500 });
 console.log(reply.sentence);
 ```
 
-For Dubbo Java HTTP/1.1 IDL endpoints, the interoperability suite verifies the synchronous unary mapping on 3.3.7 when the duplicate observer mapping is disabled. Its 3.3.0 fixture returns HTTP 404 for that path. Check which protocol and method mapping your endpoint actually serves. [Dubbo Java HTTP/1.1 compatibility notes](https://github.com/apache/dubbo-js/blob/dubbo3/packages/dubbo-web/README.md#http11-interoperability-with-dubbo-java)
+For Dubbo Java HTTP/1.1 IDL endpoints, the interoperability suite verifies the synchronous unary mapping on 3.3.7 when the duplicate observer mapping is disabled. Its 3.3.0 fixture returns HTTP 404 for that path. Check which protocol and method mapping your endpoint actually serves. [Dubbo Java HTTP/1.1 compatibility notes](https://github.com/apache/dubbo-js/blob/dubbo3-3.0.0/packages/dubbo-web/README.md#http11-interoperability-with-dubbo-java)
 
 ## Choose a format per call {#content-type}
 
-Use the Web SDK from [dubbo3](https://github.com/apache/dubbo-js/tree/dubbo3/packages/dubbo-web), the quick start proxy and a provider accepting both formats. In the browser Network panel, the first POST should carry bare Protobuf. The second returns to JSON.
+Use the Web SDK from [Dubbo JS 3.0.0](https://github.com/apache/dubbo-js/tree/dubbo3-3.0.0/packages/dubbo-web), the quick start proxy and a provider accepting both formats. In the browser Network panel, the first POST should carry bare Protobuf. The second returns to JSON.
 
 ```ts
 import { createPromiseClient } from "@apachedubbo/dubbo";
@@ -108,4 +108,4 @@ In the Network panel, check for a matching `Access-Control-Allow-Origin` on both
 | Streaming arrives in a burst | Check buffering in both the gateway and the reverse proxy. |
 | `DeadlineExceeded`, `Canceled`, or `ResourceExhausted` | Check `timeoutMs`, the `AbortSignal`, or the configured `readMaxBytes` and `writeMaxBytes`. |
 
-[Web SDK API and limits](https://github.com/apache/dubbo-js/tree/dubbo3/packages/dubbo-web)
+[Web SDK API and limits](https://github.com/apache/dubbo-js/tree/dubbo3-3.0.0/packages/dubbo-web)

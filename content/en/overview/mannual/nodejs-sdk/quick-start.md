@@ -8,7 +8,7 @@ type: docs
 weight: 1
 ---
 
-This guide publishes one Protobuf service and calls it with Node.js over HTTP/2 Triple and HTTP/1.1 ProtoJSON. Build the example from the `dubbo3` source branch so the provider and consumer use the SDK in the same workspace. [Node.js example source](https://github.com/apache/dubbo-js/tree/dubbo3/example/dubbo-node-example)
+This guide publishes one Protobuf service and calls it with Node.js over HTTP/2 Triple and HTTP/1.1 ProtoJSON. Build the example from the `dubbo3-3.0.0` tag so the provider and consumer use the SDK in the same workspace. [Node.js example source](https://github.com/apache/dubbo-js/tree/dubbo3-3.0.0/example/dubbo-node-example)
 
 ## Prerequisites {#precondition}
 
@@ -134,7 +134,7 @@ Both calls return `You said: Hello World`. The URL uses the fully qualified Prot
 
 ## Browser calls and metrics
 
-With the Node.js provider running, start the Web example and open the URL printed by Vite. The browser calls the provider through the same-origin `/rpc` proxy. The example sets a call deadline and message size limits and passes an abort signal when the user cancels. [Web example source](https://github.com/apache/dubbo-js/tree/dubbo3/example/dubbo-web-example)
+With the Node.js provider running, start the Web example and open the URL printed by Vite. The browser calls the provider through the same-origin `/rpc` proxy. The example sets a call deadline and message size limits and passes an abort signal when the user cancels. [Web example source](https://github.com/apache/dubbo-js/tree/dubbo3-3.0.0/example/dubbo-web-example)
 
 ```sh
 pnpm --filter dubbo-web-example dev --host 127.0.0.1
@@ -142,7 +142,7 @@ pnpm --filter dubbo-web-example dev --host 127.0.0.1
 
 Set `VITE_DUBBO_PROTOCOL=grpc-web` when starting Vite to call the same service with gRPC-Web.
 
-The observability example configures a Prometheus reader on each side and serves provider and consumer metrics at `9464/metrics` and `9465/metrics`, respectively. [Observability example](https://github.com/apache/dubbo-js/tree/dubbo3/example/dubbo-observable-example)
+The observability example configures a Prometheus reader on each side and serves provider and consumer metrics at `9464/metrics` and `9465/metrics`, respectively. [Observability example](https://github.com/apache/dubbo-js/tree/dubbo3-3.0.0/example/dubbo-observable-example)
 
 Next, [discover addresses and configure load balancing](../service-discovery/), [connect to Dubbo Java 3.3](../java-interop/), or [configure Service and Reference policies](../rpc-policy/).
 

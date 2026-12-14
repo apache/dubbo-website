@@ -11,7 +11,7 @@ weight: 4
 
 ## 从直连切换到发现
 
-在[快速开始](../quick-start/)的仓库根目录，用 Docker Compose 启动示例依赖。这个[注册中心示例](https://github.com/apache/dubbo-python/tree/main/samples/basics/04_registry)默认使用 ZooKeeper。
+在[快速开始](../quick-start/)的仓库根目录，用 Docker Compose 启动示例依赖。这个[注册中心示例](https://github.com/apache/dubbo-python/tree/v3.0.0/samples/basics/04_registry)默认使用 ZooKeeper。
 
 ```sh
 python -m pip install '.[zookeeper,nacos]'
@@ -76,4 +76,4 @@ greeter = app.refer(Greeter)
 2. 默认检查引用时等待 3 秒，可调 `ConsumerConfig.check_reference_timeout`。引用 `check=False` 允许无实例启动，注册中心或元数据中心的 `check=False` 允许连接失败后后台恢复。`init=False` 延迟创建引用，`lazy=True` 延迟建连。非法配置仍会失败。
 3. 需要短期容忍空推送时启用 `enable_empty_protection=True`，默认最多保留 30 秒，也会延后最后一个实例的摘除。可选注册中心可通过 `file` 指向私有可写的 SQLite 快照文件，默认有效期 30 秒。接口注册设为 `dynamic=False` 时，进程崩溃后需处理残留地址。
 
-参见[配置与治理](../configuration/)及[双版本示例](https://github.com/apache/dubbo-python/tree/main/samples/basics/10_group_version)。
+参见[配置与治理](../configuration/)及[双版本示例](https://github.com/apache/dubbo-python/tree/v3.0.0/samples/basics/10_group_version)。

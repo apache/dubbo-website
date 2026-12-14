@@ -61,7 +61,7 @@ Dubbo Admin displays application and instance logs through Grafana. Provide Loki
 
 ## Configure log views
 
-1. Select one Collector example from the [log integration guide](https://github.com/apache/dubbo-admin/blob/develop/docs/observability-log-integration.md). Adjust namespaces, source paths, endpoints and credentials. Preserve the existing trace pipeline. New logs need an `app` name, a `pod_ip` matching Admin and a timestamp.
+1. Select one Collector example from the [log integration guide](https://github.com/apache/dubbo-admin/blob/v0.8.0/docs/observability-log-integration.md). Adjust namespaces, source paths, endpoints and credentials. Preserve the existing trace pipeline. New logs need an `app` name, a `pod_ip` matching Admin and a timestamp.
 2. Configure Grafana URLs reachable by the user's browser. This example uses Loki. For Elasticsearch replace all three URLs as shown in the guide.
 
 ```yaml
@@ -78,4 +78,4 @@ console:
 
 Open a Jaeger trace from the application trace page. On a Dubbo RPC span select **Provider Request Rate** or **Consumer Request Rate**. Grafana opens the aggregate rate for five minutes either side of the span start. Matching uses application, interface and method. Different groups and versions may contribute to that rate. Pick the link for the side you need.
 
-The [shared Java and Go dashboards](https://github.com/apache/dubbo-admin/blob/develop/docs/observability-metric-compatibility.md) use bare IP addresses for instance selection. Where RPC series lack `ip`, check that `dubbo_application_info_total` maps to the same scrape target. After changing Collector configuration and Grafana datasource provisioning, restart the corresponding components and [verify span attributes and Prometheus labels](https://github.com/apache/dubbo-admin/blob/develop/docs/observability-trace-to-metric.md) with a new trace.
+The [shared Java and Go dashboards](https://github.com/apache/dubbo-admin/blob/v0.8.0/docs/observability-metric-compatibility.md) use bare IP addresses for instance selection. Where RPC series lack `ip`, check that `dubbo_application_info_total` maps to the same scrape target. After changing Collector configuration and Grafana datasource provisioning, restart the corresponding components and [verify span attributes and Prometheus labels](https://github.com/apache/dubbo-admin/blob/v0.8.0/docs/observability-trace-to-metric.md) with a new trace.

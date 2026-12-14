@@ -17,11 +17,11 @@ python -m grpc_tools.protoc -I. --python_out=. --pyi_out=. --python-dubbo_out=. 
 python server.py
 ```
 
-`greeter_pb2.py` supplies messages. `greeter_dubbo.py` supplies the client contract `StreamGreeter` and the provider base class `StreamGreeterServicer`. In another terminal, run `python client.py` in the same sample directory. For a unary call, see [02_protobuf](https://github.com/apache/dubbo-python/tree/main/samples/basics/02_protobuf) and call `await greeter.say_hello(HelloRequest(name="Ada"))`.
+`greeter_pb2.py` supplies messages. `greeter_dubbo.py` supplies the client contract `StreamGreeter` and the provider base class `StreamGreeterServicer`. In another terminal, run `python client.py` in the same sample directory. For a unary call, see [02_protobuf](https://github.com/apache/dubbo-python/tree/v3.0.0/samples/basics/02_protobuf) and call `await greeter.say_hello(HelloRequest(name="Ada"))`.
 
 ## Send, receive and finish
 
-Run this client against the [03_streaming server](https://github.com/apache/dubbo-python/blob/main/samples/basics/03_streaming/server.py).
+Run this client against the [03_streaming server](https://github.com/apache/dubbo-python/blob/v3.0.0/samples/basics/03_streaming/server.py).
 
 ```python
 import asyncio

@@ -18,11 +18,11 @@ python -m grpc_tools.protoc -I. --python_out=. --pyi_out=. --python-dubbo_out=. 
 python server.py
 ```
 
-`greeter_pb2.py` 提供消息，`greeter_dubbo.py` 提供客户端契约 `StreamGreeter` 和服务端基类 `StreamGreeterServicer`。在另一个终端进入相同目录并执行 `python client.py`。如果只需要一元方法，使用 [02_protobuf](https://github.com/apache/dubbo-python/tree/main/samples/basics/02_protobuf)，调用方式为 `await greeter.say_hello(HelloRequest(name="Ada"))`。
+`greeter_pb2.py` 提供消息，`greeter_dubbo.py` 提供客户端契约 `StreamGreeter` 和服务端基类 `StreamGreeterServicer`。在另一个终端进入相同目录并执行 `python client.py`。如果只需要一元方法，使用 [02_protobuf](https://github.com/apache/dubbo-python/tree/v3.0.0/samples/basics/02_protobuf)，调用方式为 `await greeter.say_hello(HelloRequest(name="Ada"))`。
 
 ## 收发与关闭
 
-下面的客户端可直接配合 [03_streaming 的服务端](https://github.com/apache/dubbo-python/blob/main/samples/basics/03_streaming/server.py) 运行。
+下面的客户端可直接配合 [03_streaming 的服务端](https://github.com/apache/dubbo-python/blob/v3.0.0/samples/basics/03_streaming/server.py) 运行。
 
 ```python
 import asyncio

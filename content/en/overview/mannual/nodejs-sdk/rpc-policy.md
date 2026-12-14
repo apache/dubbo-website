@@ -371,7 +371,7 @@ identity and provider list allow the previous directory to stay active
 (`retained`). Otherwise the client stops using the old addresses until
 configuration is corrected (`blocked`).
 
-[Node.js SDK options and configuration-center reference](https://github.com/apache/dubbo-js/blob/dubbo3/packages/dubbo-node/README.md#application-configuration)
+[Node.js SDK options and configuration-center reference](https://github.com/apache/dubbo-js/blob/dubbo3-3.0.0/packages/dubbo-node/README.md#application-configuration)
 
 ### Custom authentication with Java
 

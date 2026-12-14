@@ -6,11 +6,11 @@ type: docs
 weight: 1
 ---
 
-The Web SDK creates a typed TypeScript client from a Protobuf service descriptor. This example sends `ExampleService.Say` from a browser to a Node.js provider. You can switch between Triple HTTP JSON and gRPC-Web on the page. [Web example source](https://github.com/apache/dubbo-js/tree/dubbo3/example/dubbo-web-example)
+The Web SDK creates a typed TypeScript client from a Protobuf service descriptor. This example sends `ExampleService.Say` from a browser to a Node.js provider. You can switch between Triple HTTP JSON and gRPC-Web on the page. [Web example source](https://github.com/apache/dubbo-js/tree/dubbo3-3.0.0/example/dubbo-web-example)
 
 ## Run the example
 
-Use Node.js 22 and pnpm 8.15.9. From the root of the `dubbo3` branch of `dubbo-js`, install and build the workspace. The example includes generated TypeScript files.
+Use Node.js 22 and pnpm 8.15.9. From the root of the `dubbo3-3.0.0` tag of `dubbo-js`, install and build the workspace. The example includes generated TypeScript files.
 
 ```sh
 pnpm install --frozen-lockfile --ignore-scripts
@@ -45,7 +45,7 @@ Send a message and click **Cancel** while it is pending. The client aborts the c
 
 ## Create a typed client
 
-The [example Proto](https://github.com/apache/dubbo-js/blob/dubbo3/example/dubbo-web-example/src/util/proto/example.proto) defines the service name and shapes. Keep the provider's copy of the Proto in sync. After editing it, regenerate both sets of bindings from the repository root. This step requires `protoc`.
+The [example Proto](https://github.com/apache/dubbo-js/blob/dubbo3-3.0.0/example/dubbo-web-example/src/util/proto/example.proto) defines the service name and shapes. Keep the provider's copy of the Proto in sync. After editing it, regenerate both sets of bindings from the repository root. This step requires `protoc`.
 
 ```sh
 pnpm --filter @apachedubbo/protoc-gen-apache-dubbo-es build

@@ -6,7 +6,7 @@ type: docs
 weight: 5
 ---
 
-以下功能来自 [dubbo-js 的 dubbo3 分支](https://github.com/apache/dubbo-js/tree/dubbo3/packages/dubbo-node)。先按[快速开始](../quick-start/)构建。示例中两个环境变量分别让提供者声明四种格式，并通告 HTTP/1.1 的可达端口。
+以下功能来自 [Dubbo JS 3.0.0](https://github.com/apache/dubbo-js/tree/dubbo3-3.0.0/packages/dubbo-node)。先按[快速开始](../quick-start/)构建。示例中两个环境变量分别让提供者声明四种格式，并通告 HTTP/1.1 的可达端口。
 
 ```sh
 DUBBO_TRIPLE_MEDIA=1 DUBBO_ADVERTISED_JSON_PORT=8080 pnpm --filter dubbo-node-example server

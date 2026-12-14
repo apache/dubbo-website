@@ -361,7 +361,7 @@ const client = app.reference(ExampleService, { refreshSubscription: true });
 
 建议把相关字段写在同一份 properties 文档内一次更新。切换后只使用新目录，尚未派发的等待请求可能返回 `Code.Aborted`，已派发的请求和已建立的流可以完成。用 `subscription` 事件检查结果。成功替换为 `replaced`。新配置无法创建目录时，服务身份和提供应用不变则保留旧目录，记为 `retained`。若身份或提供应用同时改变，会停止向旧地址派发并记为 `blocked`，等待有效配置。
 
-[Node.js SDK 配置与配置中心参考](https://github.com/apache/dubbo-js/blob/dubbo3/packages/dubbo-node/README.md#application-configuration)
+[Node.js SDK 配置与配置中心参考](https://github.com/apache/dubbo-js/blob/dubbo3-3.0.0/packages/dubbo-node/README.md#application-configuration)
 
 ### 自定义鉴权与 Java 互通
 

@@ -37,7 +37,7 @@ Java 消费者可设置 `dubbo.application.service-discovery.migration=FORCE_APP
 
 Node.js 提供者默认使用 `application.metadataType: "local"`。使用远程元数据时，Java 提供者设置 `dubbo.application.metadata-type=remote`，Node.js 提供者设置 `application.metadataType: "remote"`。Java 的 `dubbo.metadata-report.address` 和 Node.js 的 `metadataReport.registry` 指向同一个元数据中心，Node.js 配置填入注册中心 ID。该中心保存接口到应用的映射，以及按修订号索引的远程元数据。
 
-接入 Nacos 3.2 时，Node.js 可用 `nacosApiVersion=v3` 选择 HTTP v3，Java 侧继续使用 Java 注册中心客户端的地址格式。两个客户端须能读取同一组实例和元数据。使用 TLS 时，在 `connection.tls` 配置读取本地元数据所需的信任信息。Reference 可单独覆盖业务 RPC 的 TLS 设置。[发现服务的 TLS 配置](https://github.com/apache/dubbo-js/blob/dubbo3/packages/dubbo-node/README.md#tls-for-discovered-services)
+接入 Nacos 3.2 时，Node.js 可用 `nacosApiVersion=v3` 选择 HTTP v3，Java 侧继续使用 Java 注册中心客户端的地址格式。两个客户端须能读取同一组实例和元数据。使用 TLS 时，在 `connection.tls` 配置读取本地元数据所需的信任信息。Reference 可单独覆盖业务 RPC 的 TLS 设置。[发现服务的 TLS 配置](https://github.com/apache/dubbo-js/blob/dubbo3-3.0.0/packages/dubbo-node/README.md#tls-for-discovered-services)
 
 ## Triple IDL 与 Protobuf
 
@@ -64,9 +64,9 @@ try {
 }
 ```
 
-Java 调用 Node.js 时，先[通过注册中心启动 Node.js 提供者](../service-discovery/)。在 Java 中为生成的服务接口创建 `ReferenceConfig`，将 `protocol` 设为 `tri`，并设置与提供者一致的分组和版本。示例使用 `dubbo` 和 `1.0.0`。把 Reference 和注册中心加入 `DubboBootstrap` 并启动，再通过 `reference.get()` 获取服务代理发起调用。下文的回归用例使用真实 Java 进程验证两个方向的发现与调用。[互操作用例中的 Java 消费者实现](https://github.com/apache/dubbo-js/blob/dubbo3/packages/dubbo-node-test/java/src/main/java/org/apache/dubbo/js/interop/DiscoveryMain.java)
+Java 调用 Node.js 时，先[通过注册中心启动 Node.js 提供者](../service-discovery/)。在 Java 中为生成的服务接口创建 `ReferenceConfig`，将 `protocol` 设为 `tri`，并设置与提供者一致的分组和版本。示例使用 `dubbo` 和 `1.0.0`。把 Reference 和注册中心加入 `DubboBootstrap` 并启动，再通过 `reference.get()` 获取服务代理发起调用。下文的回归用例使用真实 Java 进程验证两个方向的发现与调用。[互操作用例中的 Java 消费者实现](https://github.com/apache/dubbo-js/blob/dubbo3-3.0.0/packages/dubbo-node-test/java/src/main/java/org/apache/dubbo/js/interop/DiscoveryMain.java)
 
-直连时在 Node.js Reference 中设置 `url: "http://127.0.0.1:50051"`。明文 HTTP/2 使用 `http://`，TLS 使用 `https://`。自行管理传输的 Node.js 客户端可通过 `createTripleTransport()` 配合 `createPromiseClient()` 创建。[Triple 传输 API](https://github.com/apache/dubbo-js/blob/dubbo3/packages/dubbo-node/README.md#call-dubbo-java-33-with-protobuf)
+直连时在 Node.js Reference 中设置 `url: "http://127.0.0.1:50051"`。明文 HTTP/2 使用 `http://`，TLS 使用 `https://`。自行管理传输的 Node.js 客户端可通过 `createTripleTransport()` 配合 `createPromiseClient()` 创建。[Triple 传输 API](https://github.com/apache/dubbo-js/blob/dubbo3-3.0.0/packages/dubbo-node/README.md#call-dubbo-java-33-with-protobuf)
 
 ### 区分发现接口名与请求路径
 
@@ -155,7 +155,7 @@ try {
 }
 ```
 
-示例返回 `Hello, Ada`，并以 `9007199254740993n` 调用 `findProfile(long)`。直连时可省略两个进程的注册中心环境变量，客户端默认访问 `http://127.0.0.1:50052`。也可以用 `client:java http-json Ada` 调用 Java 提供者的 HTTP/1.1 JSON `greet` 接口。[Java 提供者与 Node.js 客户端源码](https://github.com/apache/dubbo-js/tree/dubbo3/example/dubbo-node-example)
+示例返回 `Hello, Ada`，并以 `9007199254740993n` 调用 `findProfile(long)`。直连时可省略两个进程的注册中心环境变量，客户端默认访问 `http://127.0.0.1:50052`。也可以用 `client:java http-json Ada` 调用 Java 提供者的 HTTP/1.1 JSON `greet` 接口。[Java 提供者与 Node.js 客户端源码](https://github.com/apache/dubbo-js/tree/dubbo3-3.0.0/example/dubbo-node-example)
 
 | Java 数据 | Hessian2 模式下的 Node.js 表示 |
 | --- | --- |
@@ -164,7 +164,7 @@ try {
 | 泛型 `List`、`Set`、`Map` | 方法签名填写擦除后的类名，例如 `java.util.Map`。通过 `parameterSchemas` 和 `returnSchema` 声明元素、键和值的类型。按需传入原生 `Map` 和 `Set`。 |
 | 共享对象或循环引用 | Wrapper 保留单个参数或返回值内部的对象引用关系。 |
 
-[Hessian2 值类型 schema 参考](https://github.com/apache/dubbo-js/blob/dubbo3/packages/dubbo-node/README.md#hessian2-value-schemas)
+[Hessian2 值类型 schema 参考](https://github.com/apache/dubbo-js/blob/dubbo3-3.0.0/packages/dubbo-node/README.md#hessian2-value-schemas)
 
 ### 限制 Hessian2 响应
 
@@ -181,4 +181,4 @@ pnpm --filter @apachedubbo/protoc-gen-apache-dubbo-es build
 pnpm --filter @apachedubbo/dubbo-node-test test:interop
 ```
 
-[Java 互操作测试说明](https://github.com/apache/dubbo-js/tree/dubbo3/packages/dubbo-node-test#dubbo-java-interoperability)
+[Java 互操作测试说明](https://github.com/apache/dubbo-js/tree/dubbo3-3.0.0/packages/dubbo-node-test#dubbo-java-interoperability)

@@ -9,7 +9,7 @@ type: docs
 weight: 1
 ---
 
-本指南使用同一个 Protobuf 服务演示 Node.js 发布、HTTP/2 Triple 调用和 HTTP/1.1 ProtoJSON 访问。示例从 `dubbo3` 源码构建，以便客户端和提供者使用同一工作区中的 SDK。 [Node.js 示例源码](https://github.com/apache/dubbo-js/tree/dubbo3/example/dubbo-node-example)
+本指南使用同一个 Protobuf 服务演示 Node.js 发布、HTTP/2 Triple 调用和 HTTP/1.1 ProtoJSON 访问。示例从 `dubbo3-3.0.0` 标签的源码构建，以便客户端和提供者使用同一工作区中的 SDK。 [Node.js 示例源码](https://github.com/apache/dubbo-js/tree/dubbo3-3.0.0/example/dubbo-node-example)
 
 ## 准备工作 {#precondition}
 
@@ -135,7 +135,7 @@ curl --fail --http1.1 \
 
 ## 浏览器和监控指标
 
-保持 Node.js 提供者运行，再启动 Web 示例。访问 Vite 打印的地址，浏览器通过同源 `/rpc` 调用提供者。示例使用单次调用超时、取消信号和消息大小限制。 [Web 示例源码](https://github.com/apache/dubbo-js/tree/dubbo3/example/dubbo-web-example)
+保持 Node.js 提供者运行，再启动 Web 示例。访问 Vite 打印的地址，浏览器通过同源 `/rpc` 调用提供者。示例使用单次调用超时、取消信号和消息大小限制。 [Web 示例源码](https://github.com/apache/dubbo-js/tree/dubbo3-3.0.0/example/dubbo-web-example)
 
 ```sh
 pnpm --filter dubbo-web-example dev --host 127.0.0.1
@@ -143,7 +143,7 @@ pnpm --filter dubbo-web-example dev --host 127.0.0.1
 
 启动 Vite 时设置 `VITE_DUBBO_PROTOCOL=grpc-web`，可改用 gRPC-Web 调用同一个服务。
 
-可观测性示例在提供者和消费者两端配置了独立的 Prometheus reader，分别从 `9464/metrics` 和 `9465/metrics` 读取指标。 [可观测性示例](https://github.com/apache/dubbo-js/tree/dubbo3/example/dubbo-observable-example)
+可观测性示例在提供者和消费者两端配置了独立的 Prometheus reader，分别从 `9464/metrics` 和 `9465/metrics` 读取指标。 [可观测性示例](https://github.com/apache/dubbo-js/tree/dubbo3-3.0.0/example/dubbo-observable-example)
 
 接下来可[通过注册中心发现地址与配置负载均衡](../service-discovery/)、[对接 Dubbo Java 3.3](../java-interop/)，或[配置 Service 和 Reference 行为](../rpc-policy/)。
 

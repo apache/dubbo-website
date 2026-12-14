@@ -11,7 +11,7 @@ weight: 50
 ## 准备环境
 
 - 准备一个 Kubernetes 集群和能访问该集群的 `kubectl`。安装帐号需要创建命名空间、CRD、集群 RBAC 和准入 Webhook 的权限，还需要允许 Pod 端口转发。确保 API Server 可以访问 Webhook。
-- 在 Linux 或 macOS 上准备 Bash、`tar` 和 `sha256sum` 或 `shasum`。使用 CLI 时无需另装 Helm 或 `istioctl`。
+- 在 Linux 主机上准备 Bash、`tar` 和 `sha512sum`。使用 CLI 时无需另装 Helm 或 `istioctl`。
 - 默认安装使用 `dubbo-system`、`dubbo-apps`、`istio-system` 三个新命名空间。请为应用预留专用命名空间。节点需要能拉取包内 `IMAGES` 所列镜像。
 - 内置 Nacos 使用临时存储，适合在支持 NetworkPolicy 的隔离测试集群中试用。长期运行请[接入外部 Nacos 或只用 Kubernetes 服务发现](../../../mannual/control-plane/architecture/)。
 
@@ -22,19 +22,20 @@ kubectl get nodes -L kubernetes.io/arch
 
 ## 获取发布包
 
-从 [Dubbo Admin 发布页](https://github.com/apache/dubbo-admin/releases) 下载同一版本的 `dubbo-platform-*.tar.gz` 和同名的 `.tar.gz.sha256` 文件，放在同一目录。文件名的前一组系统和架构对应运行安装器的电脑，最后的 `linux-架构` 对应集群节点。
+从 [Dubbo Admin 0.8.0 发布页](https://github.com/apache/dubbo-admin/releases/tag/v0.8.0) 下载与主机匹配的 `dubbo-platform-*.tar.gz` 和 `checksums.sha512`，放在同一目录。
 
-下面以 0.8.0、Apple 芯片的 Mac 和 Linux AMD64 节点为例。在 Linux AMD64 电脑上操作时，把 `darwin-arm64` 换成 `linux-amd64`。版本和架构以下载的文件为准。
+下面使用 Linux AMD64 安装包。在 Linux ARM64 主机上将 `ARCH` 设为 `arm64`。
 
 ```sh
 VERSION=0.8.0
-BUNDLE=dubbo-platform-${VERSION}-darwin-arm64-linux-amd64
-shasum -a 256 -c "$BUNDLE.tar.gz.sha256"
+ARCH=amd64
+BUNDLE=dubbo-platform-${VERSION}-linux-${ARCH}-linux-${ARCH}
+awk -v file="$BUNDLE.tar.gz" '$2 == file {print}' checksums.sha512 | sha512sum -c - || exit 1
 tar -xzf "$BUNDLE.tar.gz"
 cd "$BUNDLE"
 ```
 
-仅在校验结果为 `OK` 后解压。Linux 上也可以运行 `sha256sum -c "$BUNDLE.tar.gz.sha256"`。保留整份目录，安装器会读取其中的 Istio chart，`VERSIONS` 记录配套的 Java SDK。
+保留解压后的完整目录，安装器会读取其中的 Istio chart，`VERSIONS` 记录配套的 Java SDK。
 
 ## 选择一种安装方式
 

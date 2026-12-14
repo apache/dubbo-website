@@ -11,7 +11,7 @@ On a new cluster, run `./install.sh` from the extracted release. It installs the
 ## Prerequisites
 
 - Use `kubectl` with access to your cluster. The installer needs permissions for namespaces, CRDs, cluster RBAC, admission webhooks and Pod port forwarding. Allow the API server to reach the webhooks.
-- On Linux or macOS, install Bash, `tar` and either `sha256sum` or `shasum`. The CLI includes the Istio charts and works without Helm or `istioctl`.
+- On a Linux host, install Bash, `tar` and `sha512sum`. The CLI includes the Istio charts and works without Helm or `istioctl`.
 - Reserve three new namespaces, `dubbo-system`, `dubbo-apps` and `istio-system`. Dedicate the application namespace to enrolled workloads. Nodes must be able to pull the images in `IMAGES`.
 - Bundled Nacos uses ephemeral storage. Use it for trials on isolated clusters that enforce NetworkPolicy. For long-running services, [use external Nacos or Kubernetes discovery alone](../../../mannual/control-plane/architecture/).
 
@@ -22,19 +22,20 @@ kubectl get nodes -L kubernetes.io/arch
 
 ## Download and verify the release
 
-Download `dubbo-platform-*.tar.gz` and its matching `.tar.gz.sha256` file from [Dubbo Admin releases](https://github.com/apache/dubbo-admin/releases) into the same directory. The first OS and architecture pair describes the machine running the installer. The final `linux-<arch>` describes your cluster nodes.
+Download the `dubbo-platform-*.tar.gz` file matching your host and `checksums.sha512` from [Dubbo Admin 0.8.0](https://github.com/apache/dubbo-admin/releases/tag/v0.8.0). Save both files in the same directory.
 
-This example uses 0.8.0, an Apple silicon Mac and Linux AMD64 nodes. Replace `darwin-arm64` with `linux-amd64` for an AMD64 Linux workstation. Match the version and architectures to your download.
+This example uses the Linux amd64 bundle. On a Linux arm64 host, set `ARCH` to `arm64`.
 
 ```sh
 VERSION=0.8.0
-BUNDLE=dubbo-platform-${VERSION}-darwin-arm64-linux-amd64
-shasum -a 256 -c "$BUNDLE.tar.gz.sha256"
+ARCH=amd64
+BUNDLE=dubbo-platform-${VERSION}-linux-${ARCH}-linux-${ARCH}
+awk -v file="$BUNDLE.tar.gz" '$2 == file {print}' checksums.sha512 | sha512sum -c - || exit 1
 tar -xzf "$BUNDLE.tar.gz"
 cd "$BUNDLE"
 ```
 
-Extract only after the checksum reports `OK`. Linux users can also run `sha256sum -c "$BUNDLE.tar.gz.sha256"`. Keep the directory intact. The installer reads the bundled Istio charts and `VERSIONS` identifies the matching Java SDK.
+Keep the directory intact. The installer reads the bundled Istio charts and `VERSIONS` identifies the matching Java SDK.
 
 ## Choose one installation
 

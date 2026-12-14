@@ -13,10 +13,10 @@ Run two Python processes on one machine. They call `example.Greeter` directly ov
 
 ## Install the SDK
 
-This manual describes the beta API on [dubbo-python main](https://github.com/apache/dubbo-python/tree/main). Use Python 3.11 or later. Install from source as shown to get the configuration and Triple features used here. If installing `apache-dubbo` from PyPI, check which APIs your release includes.
+Use [Dubbo Python 3.0.0](https://github.com/apache/dubbo-python/tree/v3.0.0) with Python 3.11 or later. Install from the tag below to run the repository examples in this guide. For an existing application, use `python -m pip install apache-dubbo==3.0.0`.
 
 ```sh
-git clone --branch main https://github.com/apache/dubbo-python.git
+git clone --branch v3.0.0 https://github.com/apache/dubbo-python.git
 cd dubbo-python
 python3 -m venv .venv
 . .venv/bin/activate
@@ -90,4 +90,4 @@ Expect `Hello, Ada!`. If the connection is refused, check the server process and
 - Regenerate older stubs from the original IDL using the [new Protobuf plugin](../streaming/). A `tri://` URL also requires a Triple listener on the provider.
 - Replace the direct URL with [registry discovery](../service-discovery/) or [select different Triple representations](../custom-serialization/) on the same port.
 
-[Complete two-process example](https://github.com/apache/dubbo-python/tree/main/samples/basics/01_hello_world)
+[Complete two-process example](https://github.com/apache/dubbo-python/tree/v3.0.0/samples/basics/01_hello_world)
