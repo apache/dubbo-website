@@ -1,7 +1,4 @@
 ---
-aliases:
-    - /en/docs3-v2/python-sdk/custom-serialization/
-    - /en/overview/mannual/python-sdk/custom-serialization/
 description: Define services with Python types or Protobuf, and choose how their messages are serialized.
 linkTitle: Service Definition
 title: Service Definition
@@ -245,7 +242,7 @@ users = app.refer(
 )
 ```
 
-Both sides must use the same serialization. You only set it in the consumer when it calls by `url`. A consumer that finds the provider through a registry learns the serialization from there.
+Direct calls and discovery both require a compatible encoding. `serialization` selects the serializer. For Triple, consumers can also set the request `content_type` and providers can restrict the accepted `content_types`. A Java interface can use Hessian2 inside a Wrapper or plain HTTP JSON when both sides support it. See the runnable example in [Triple Content-Type](../content-type/).
 
 If none of these fits, you can add your own. See [Filters and extensions](../extensibility/).
 

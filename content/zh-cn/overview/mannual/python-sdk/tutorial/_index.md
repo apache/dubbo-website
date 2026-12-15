@@ -8,6 +8,9 @@ content:
     - 服务定义:
         - description: 用 IDL 或非 IDL 模式编写服务定义
           name: '[服务定义](service-definition/)'
+    - Triple Content-Type:
+        - description: 选择每次调用的消息格式，限制服务接收的格式并注册自定义编解码器
+          name: '[Triple Content-Type](content-type/)'
     - 流式调用:
         - description: 在一次调用中收发多条消息
           name: '[流式调用](streaming/)'

@@ -14,11 +14,18 @@ Dubbo Java 服务有两种定义方式。如果服务由 `.proto` 文件生成�
 
 ## IDL 模式 {#shared-proto}
 
-`.proto` 文件已经用两种语言都能理解的方式说明了一切。复制这个文件，[生成 Python 代码](../../tutorial/service-definition/#protobuf)，再使用默认的 Triple 协议即可。
+两端使用**同一份原始 `.proto` 文件**。[生成 Python 契约](../../tutorial/service-definition/#protobuf)时，生成器会保留 Protobuf 服务全名，并在 `java_package` 与 `package` 不同时额外记录 Java 接口名。这样可按 Java 接口名注册和发现，同时保留 gRPC 路径及 `google.protobuf.Any` 的类型名。
 
-只有一点需要检查：Dubbo Java 以 Java 接口的名称注册服务，它以 `java_package` 开头，而 Python 使用 `package`。**编写新文件时，请让两者相同，或者省略 `java_package`。**
+例如，`package api;`、`option java_package = "com.example";` 下的 `service Ping` 对应以下声明。手写同一契约时也可以这样标注，无需修改 `package`。
 
-如果现有文件中两者不同，请把 Python 这份文件中的 `package` 改成 `java_package` 的值。这也会改变消息在 Python 中的全名：普通调用不受影响，但放在 `google.protobuf.Any` 中的消息，以及使用原文件的 Go 和 gRPC 应用会受到影响。
+```python
+import typing
+import dubbo
+
+@dubbo.service("api.Ping", java_interface="com.example.Ping")
+class Ping(typing.Protocol):
+    ...  # RPC methods
+```
 
 ## 非 IDL 模式 {#java-interface}
 
@@ -83,9 +90,20 @@ Python 只有一种整数类型，而 Java 有多种。Java 按参数的确切�
 
 两个方向都使用 Hessian2，Dubbo Java 默认就支持它。如果 Java 提供者设置了 `serialization=fastjson2`，请改为 `hessian2`。
 
-{{% alert title="通过 Triple 提供的 Java 接口" color="primary" %}}
-有些 Java 应用没有 `.proto` 文件，而是直接通过 Triple 提供 Java 接口。为了兼容这种情况，Dubbo Python 也支持这种方式，只需要设置序列化方式：消费者使用 `ReferenceConfig(serialization="hessian2")`，提供者使用 `ProviderConfig(serialization="hessian2")`。
-{{% /alert %}}
+### 通过 Triple 调用 Java 接口 {#triple-interface}
+
+沿用上面的 `UserService` 和 `getUser(long)`。即使没有 `.proto`，Java 接口也可以使用 Triple。若同一个服务同时暴露 Dubbo 和 Triple，消费者可用 `protocol="tri"` 选定 Triple，并指定 `serialization="hessian2"` 编码 Wrapper 中的参数和返回值。将上面的 `app.refer` 替换为以下代码。
+
+```python
+from dubbo.config import ReferenceConfig
+
+users = app.refer(
+    UserService,
+    config=ReferenceConfig(protocol="tri", serialization="hessian2"),
+)
+```
+
+反向调用时，在 Python 提供者上配置名为 `tri` 的协议，并在 `app.export` 中传入 `config=ServiceConfig(protocols=("tri",), serialization="hessian2")`。Java 消费者按同一接口、分组和版本调用。要指定请求或限制接收的 HTTP 消息格式，参见 [Triple Content-Type](../../tutorial/content-type/)。
 
 ### 异常 {#exceptions}
 

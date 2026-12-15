@@ -17,6 +17,7 @@ no_list: true
 |---|---|---|---|
 | Java，由 `.proto` 文件定义 | Triple | IDL 模式：由同一个文件生成代码 | [Java](java/#shared-proto) |
 | Java，由 Java 接口定义 | Dubbo | 非 IDL 模式：用 Python 类型编写相同的服务 | [Java](java/#java-interface) |
+| Java，由 Java 接口定义 | Triple | 非 IDL 模式，使用 Hessian2 Wrapper | [Java 接口与 Triple](java/#triple-interface) |
 | Go，由 `.proto` 文件定义 | Triple | IDL 模式：由同一个文件生成代码 | [Go](go/) |
 | 任意语言的 gRPC | Triple | IDL 模式：由同一个文件生成代码 | [gRPC](grpc/) |
 | 运行时才知道 | Dubbo，或使用 `hessian2` 的 Triple | 不需要服务定义 | [泛化调用](generic/) |

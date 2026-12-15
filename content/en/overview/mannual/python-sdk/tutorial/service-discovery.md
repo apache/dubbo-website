@@ -40,6 +40,9 @@ pip install "apache-dubbo[zookeeper]"
 ```shell
 pip install "apache-dubbo[nacos]"
 ```
+
+In versions with `asyncnacos`, `apache-dubbo[nacos]` uses that driver by default. To keep using the official Nacos SDK, install `apache-dubbo[nacos-sdk]` and specify `client=nacos-sdk` on each Nacos address for the registry, configuration center and metadata center, for example `nacos://127.0.0.1:8848?client=nacos-sdk`.
+
 {{% /tab %}}
 {{< /tabpane >}}
 

@@ -8,6 +8,9 @@ content:
     - Service Definition:
         - description: Write service definitions in IDL or non-IDL mode
           name: '[Service Definition](service-definition/)'
+    - Triple Content-Type:
+        - description: Select a request format, restrict accepted formats and register a custom codec
+          name: '[Triple Content-Type](content-type/)'
     - Streaming:
         - description: Send and receive many messages in one call
           name: '[Streaming](streaming/)'

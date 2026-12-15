@@ -17,6 +17,7 @@ Two things must match: the **registry**, so that the applications find each othe
 |---|---|---|---|
 | Java, defined in a `.proto` file | Triple | IDL mode: code generated from the same file | [Java](java/#shared-proto) |
 | Java, defined by a Java interface | Dubbo | Non-IDL mode: the same service with Python types | [Java](java/#java-interface) |
+| Java, defined by a Java interface | Triple | Non-IDL mode with a Hessian2 Wrapper | [Java interfaces over Triple](java/#triple-interface) |
 | Go, defined in a `.proto` file | Triple | IDL mode: code generated from the same file | [Go](go/) |
 | gRPC in any language | Triple | IDL mode: code generated from the same file | [gRPC](grpc/) |
 | Not known until the program runs | Dubbo, or Triple with `hessian2` | No definition | [Generic Calls](generic/) |

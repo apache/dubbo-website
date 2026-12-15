@@ -1,8 +1,4 @@
 ---
-aliases:
-    - /zh/docs3-v2/python-sdk/custom-serialization/
-    - /zh-cn/docs3-v2/python-sdk/custom-serialization/
-    - /zh-cn/overview/mannual/python-sdk/custom-serialization/
 description: 用 Python 类型或 Protobuf 定义服务，并选择消息的序列化方式。
 linkTitle: 服务定义
 title: 服务定义
@@ -246,7 +242,7 @@ users = app.refer(
 )
 ```
 
-双方必须使用相同的序列化方式。只有通过 `url` 直连时，才需要在消费者上设置；通过注册中心发现提供者时，消费者会从注册中心得知该用哪一种。
+直连和注册发现都需要双方支持相同的编码。`serialization` 指定序列化方式。对于 Triple，消费者还可以用 `content_type` 选择请求格式，提供者用 `content_types` 限制可接受的格式。例如，Java 接口可在 Wrapper 内使用 Hessian2，也可在双方都支持时用普通 HTTP JSON。参见 [Triple Content-Type](../content-type/) 中的可运行示例。
 
 如果以上都不合适，你也可以增加自己的序列化方式，参见[过滤器与扩展](../extensibility/)。
 

@@ -14,11 +14,18 @@ Dubbo Java services are defined in one of two ways. If the service is generated 
 
 ## IDL mode {#shared-proto}
 
-The `.proto` file already states everything in a way that both languages understand. Copy it, [generate the Python code](../../tutorial/service-definition/#protobuf), and use Triple, which is the default.
+Use **the same original `.proto` file** on both sides. When you [generate the Python contract](../../tutorial/service-definition/#protobuf), the generator keeps the full Protobuf service name and records the Java interface name if `java_package` differs from `package`. This supports registration and discovery by the Java name while preserving the gRPC path and `google.protobuf.Any` type names.
 
-There is one thing to check. Dubbo Java registers the service under the name of its Java interface, which begins with `java_package`, while Python uses `package`. **In a new file, give both the same value, or leave out `java_package`.**
+For example, `service Ping` with `package api;` and `option java_package = "com.example";` produces the following declaration. Use the same decorator for a handwritten contract. Leave `package` unchanged.
 
-If they differ in an existing file, change `package` in the Python copy to the value of `java_package`. This also changes the full names of the messages in Python. Ordinary calls aren't affected, but messages inside a `google.protobuf.Any` are, and so are Go and gRPC applications that use the original file.
+```python
+import typing
+import dubbo
+
+@dubbo.service("api.Ping", java_interface="com.example.Ping")
+class Ping(typing.Protocol):
+    ...  # RPC methods
+```
 
 ## Non-IDL mode {#java-interface}
 
@@ -83,9 +90,20 @@ It works the other way around too. If a Python application implements `UserServi
 
 Both directions use Hessian2, which Dubbo Java supports by default. If a Java provider is set to `serialization=fastjson2`, change it to `hessian2`.
 
-{{% alert title="Java interfaces over Triple" color="primary" %}}
-Some Java applications serve their interfaces over Triple without a `.proto` file. For compatibility, Dubbo for Python supports this too. Set the serialization in the consumer with `ReferenceConfig(serialization="hessian2")`, or in the provider with `ProviderConfig(serialization="hessian2")`.
-{{% /alert %}}
+### Java interfaces over Triple {#triple-interface}
+
+Keep the `UserService` contract and `getUser(long)` signature above. Triple also supports Java interfaces without a `.proto` file. When the provider exposes both Dubbo and Triple, use `protocol="tri"` to select Triple and `serialization="hessian2"` to encode the arguments and result inside the Wrapper. Replace the earlier `app.refer` call with the following code.
+
+```python
+from dubbo.config import ReferenceConfig
+
+users = app.refer(
+    UserService,
+    config=ReferenceConfig(protocol="tri", serialization="hessian2"),
+)
+```
+
+For calls in the other direction, configure a protocol named `tri` on the Python provider and pass `config=ServiceConfig(protocols=("tri",), serialization="hessian2")` to `app.export`. Use the same interface, group and version on the Java consumer. See [Triple Content-Type](../../tutorial/content-type/) to select a request format or restrict the formats a provider accepts.
 
 ### Exceptions {#exceptions}
 

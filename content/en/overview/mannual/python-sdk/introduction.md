@@ -74,6 +74,7 @@ pip install "apache-dubbo[zookeeper]"
 |---|---|
 | `zookeeper` | Use ZooKeeper as registry, configuration center or metadata center |
 | `nacos` | Use Nacos as registry, configuration center or metadata center |
+| `nacos-sdk` | Use the [official Nacos SDK](../tutorial/service-discovery/#registry) with `client=nacos-sdk` on the address |
 | `protoc` | Generate code from `.proto` files |
 | `http3` | Run Triple over HTTP/3 |
 | `properties` | Read `.properties` configuration files |

@@ -112,6 +112,7 @@ Dubbo(
 
 | 配置项 | 默认值 | 说明 |
 |---|---|---|
+| `content_types` | 未设置 | 仅服务端生效。限定该协议下所有服务可接受的 [Triple 消息格式](../tutorial/content-type/) |
 | `max_receive_message_size` | 4 MiB | 接收消息的最大字节数 |
 | `compressor` | 未设置 | 发送消息时使用的压缩方式：`gzip`、`deflate` 或 `bzip2` |
 | `max_concurrent_streams` | `100` | 对端在一个连接上可以同时进行的调用数 |
@@ -216,6 +217,7 @@ Dubbo(
 | `weight` | `100` | 提供者分到的调用比例 |
 | `warmup` | `600` | 注册后权重升至完整值所需的秒数 |
 | `tag` | 未设置 | 用于[标签路由](../tutorial/traffic-management/#tag)的标签 |
+| `content_types` | 未设置 | 服务接受的 Triple 消息格式，与协议、方法等层级的限制取交集 |
 | `serialization` | `tri` 为 `protobuf`，`dubbo` 为 `hessian2` | `tri` 可以使用 `protobuf`、`hessian2`、`json` 或 `msgpack`，`dubbo` 只能使用 `hessian2` |
 | `registries` | 全部 | 要注册到的注册中心的名称列表 |
 | `protocols` | 全部 | 提供服务所用协议的名称列表 |
@@ -252,6 +254,9 @@ Dubbo(
 | `sticky` | `false` | 提供者可用时，是否一直调用同一个提供者 |
 | `check` | `true` | 如果 3 秒内没有连接到提供者，应用是否启动失败 |
 | `tag` | 未设置 | 要请求的标签，除非调用自身指定了标签 |
+| `protocol` | 未设置 | 按协议筛选直连和注册发现的地址，例如 `tri` 或 `dubbo` |
+| `content_type` | 未设置 | 发起 Triple 请求的 [Content-Type](../tutorial/content-type/)，可按方法或调用覆盖 |
+| `http_version` | 未设置 | Triple 默认使用 `"2"`。`"1.1"` 仅适用于普通 HTTP 一元请求 |
 | `serialization` | `tri` 为 `protobuf`，`dubbo` 为 `hessian2` | `tri` 可以使用 `protobuf`、`hessian2`、`json` 或 `msgpack`，`dubbo` 只能使用 `hessian2` |
 | `registries` | 全部 | 用于发现提供者的注册中心的名称列表。设置了 `urls` 的引用只使用它自身设置的注册中心 |
 | `triple` | 未设置 | 通过 `tri` 发起调用的配置，参见[上文](#triple) |
@@ -278,6 +283,8 @@ Dubbo(
 
 | 配置项 | 生效位置 |
 |---|---|
+| `content_types` | 服务 |
+| `content_type` | 引用 |
 | `timeout` | 服务、引用 |
 | `retries` | 引用 |
 | `loadbalance` | 引用 |

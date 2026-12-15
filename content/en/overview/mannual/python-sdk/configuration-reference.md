@@ -112,6 +112,7 @@ The keys under `parameters` are URL parameters, which are the same in every Dubb
 
 | Key | Default | Description |
 |---|---|---|
+| `content_types` | Not set | Server only. Restrict the [Triple formats](../tutorial/content-type/) accepted by all services on this protocol |
 | `max_receive_message_size` | 4 MiB | Largest message received, in bytes |
 | `compressor` | Not set | Compression of the messages sent: `gzip`, `deflate` or `bzip2` |
 | `max_concurrent_streams` | `100` | Calls that the other side may run at once on one connection |
@@ -216,6 +217,7 @@ The keys under `parameters` are URL parameters, which are the same in every Dubb
 | `weight` | `100` | Share of the calls that the provider takes |
 | `warmup` | `600` | Seconds over which the weight rises to its full value after registration |
 | `tag` | Not set | Tag for [tag routing](../tutorial/traffic-management/#tag) |
+| `content_types` | Not set | Accepted Triple formats, intersected with protocol and method restrictions |
 | `serialization` | `protobuf` for `tri`, `hessian2` for `dubbo` | `protobuf`, `hessian2`, `json` or `msgpack` for `tri`; only `hessian2` for `dubbo` |
 | `registries` | All | List of the registries to register with, by name |
 | `protocols` | All | List of the protocols to serve on, by name |
@@ -252,6 +254,9 @@ The keys under `parameters` are URL parameters, which are the same in every Dubb
 | `sticky` | `false` | Whether to keep calling the same provider while it is available |
 | `check` | `true` | Whether the application fails to start if no provider is connected within 3 seconds |
 | `tag` | Not set | Tag to ask for, unless a call asks for one itself |
+| `protocol` | Not set | Filter direct and discovered addresses by protocol, such as `tri` or `dubbo` |
+| `content_type` | Not set | Request [Content-Type](../tutorial/content-type/) for Triple, overridable per method or call |
+| `http_version` | Not set | Triple defaults to `"2"`. Use `"1.1"` only for unary HTTP requests without gRPC framing |
 | `serialization` | `protobuf` for `tri`, `hessian2` for `dubbo` | `protobuf`, `hessian2`, `json` or `msgpack` for `tri`; only `hessian2` for `dubbo` |
 | `registries` | All | List of the registries to discover providers in, by name. A reference with `urls` only uses those that it sets itself |
 | `triple` | Not set | Settings of calls over `tri`, see [above](#triple) |
@@ -278,6 +283,8 @@ The keys under `parameters` are URL parameters, which are the same in every Dubb
 
 | Key | Has an effect on |
 |---|---|
+| `content_types` | Service |
+| `content_type` | Reference |
 | `timeout` | Service, reference |
 | `retries` | Reference |
 | `loadbalance` | Reference |
