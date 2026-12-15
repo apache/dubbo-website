@@ -109,9 +109,9 @@ dubbo:
     address: zookeeper://127.0.0.1:2181
 ```
 
-部署并打开 `Dubbo Admin 控制台`，可以看到集群的服务部署和调用数据
+部署并打开 [Dubbo Admin 控制台](/zh-cn/overview/mannual/admin/quickstart/)，可以看到集群的服务部署和调用数据
 
-![Admin](/imgs/v3/what/admin.png)
+<img style="display:block;max-width:min(800px, 100%);height:auto;margin:12px 0;" alt="Admin" src="/imgs/v3/reference/admin/console-new/overview.png"/>
 
 除此之外，Dubbo Amin 还可以通过以下能力提升研发测试效率
 * 文档管理，提供普通服务、IDL 文档管理

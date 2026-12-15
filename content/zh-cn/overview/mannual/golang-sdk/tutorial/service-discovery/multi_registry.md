@@ -215,4 +215,4 @@ dubbo:
       token: ${北极星资源鉴权 token}   # 如果北极星服务端开启了针对客户端的鉴权，则需要配置该参数
 ```
 
-对于 Kubernetes 注册中心的使用方式，请参考 [控制面](/zh-cn/overview/mannual/control-plane/) 文档。
+对于 Kubernetes 注册中心与控制面的使用方式，请参考 [Dubbo Admin](/zh-cn/overview/mannual/admin/) 文档。

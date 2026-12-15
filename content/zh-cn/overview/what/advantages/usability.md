@@ -41,4 +41,4 @@ Dubbo 微服务间远程通信实现细节，支持 HTTP、HTTP/2、gRPC、TCP �
 
 Dubbo 从内核设计和实现阶段就考虑了如何解决开发、测试与运维问题，比如 Dubbo RPC 协议均支持 curl 访问，让开发协作更简单；配合官方提供的生态工具，可以实现服务测试、服务 Mock、文档管理、单机运维等能力，并通过 Dubbo Admin 控制台将所有操作都可视化的展现出来。
 
-![admin](/imgs/v3/what/admin.png)
+<img style="display:block;max-width:min(800px, 100%);height:auto;margin:12px 0;" alt="admin" src="/imgs/v3/reference/admin/console-new/overview.png"/>

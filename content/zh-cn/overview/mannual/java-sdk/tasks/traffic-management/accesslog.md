@@ -15,8 +15,7 @@ weight: 3
 访问日志可以很好的记录某台机器在某段时间内处理的所有服务请求信息，包括请求接收时间、远端 IP、请求参数、响应结果等，运行态动态的开启访问日志对于排查问题非常有帮助。
 
 ## 开始之前
-* `部署 Shop 商城项目`
-* 部署并打开 `Dubbo Admin`
+* [部署 Shop 商城项目与 Dubbo Admin](/zh-cn/overview/mannual/admin/quickstart/)
 
 ## 任务详情
 
@@ -29,11 +28,11 @@ Dubbo 通过 `accesslog` 标记识别访问日志的开启状态，我们可以�
 ![accesslog.png](/imgs/v3/tasks/accesslog/accesslog1.png)
 
 #### 操作步骤
-1. 打开 Dubbo Admin 控制台
-2. 在左侧导航栏选择【服务治理】>【动态配置】
-3. 点击 "创建"，输入应用名 `shop-user` 并勾选 "开启访问日志"（此时访问日志将和普通日志打印在一起）。
+1. 打开 Dubbo Admin 控制台；
+2. 在左侧导航栏选择【资源详情】>【应用】，进入 `shop-user` 的【场景配置】>【执行日志】；
+3. 打开执行日志开关并提交（详见 [应用 - 访问日志](/zh-cn/overview/mannual/admin/tutorial/application/#访问日志)）。
 
-![Admin 访问日志设置截图](/imgs/v3/tasks/accesslog/accesslog_admin.png)
+<img style="display:block;max-width:min(800px, 100%);height:auto;margin:12px 0;" alt="Admin 访问日志设置截图" src="/imgs/v3/reference/admin/console-new/application/application-accesslog-switch.png"/>
 
 再次访问登录页面，登录到 `User` 应用的任意一台机器，可以看到如下格式的访问日志。
 

@@ -17,8 +17,7 @@ weight: 6
 
 ## 开始之前
 
-* `部署 Shop 商城项目`
-* 部署并打开 `Dubbo Admin`
+* [部署 Shop 商城项目与 Dubbo Admin](/zh-cn/overview/mannual/admin/quickstart/)
 
 ## 任务详情
 
@@ -45,11 +44,11 @@ public interface DetailService {
 因此，接下来我们就为 `DetailService` 服务的 `getItem` 方法增加参数路由规则，如果用户参数是 `dubbo` 就转发到 v2 版本的服务。
 
 #### 操作步骤
-1. 打开 Dubbo Admin 控制台
-2. 在左侧导航栏选择【服务治理】 > 【参数路由】
-3. 点击 "创建" 按钮，输入。
+1. 打开 Dubbo Admin 控制台；
+2. 在左侧导航栏选择【资源详情】>【服务】，进入目标服务的【场景配置】>【参数路由】；
+3. 点击「添加参数路由」，选择目标方法、填写参数索引与匹配值以及路由目的地标签后提交（详见 [服务 - 参数路由](/zh-cn/overview/mannual/admin/tutorial/service/#参数路由)）。
 
-![Admin 参数路由设置截图](/imgs/v3/tasks/arguments/arguments_admin.png)
+<img style="display:block;max-width:min(800px, 100%);height:auto;margin:12px 0;" alt="Admin 参数路由设置截图" src="/imgs/v3/reference/admin/console-new/service/service-param-route.png"/>
 
 方法参数的索引从 `0` 开始，我们上面填入 `1` 表示根据第二个参数进行流量转发。
 

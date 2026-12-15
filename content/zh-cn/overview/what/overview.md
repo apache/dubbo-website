@@ -108,7 +108,7 @@ Admin 控制台提供了 Dubbo 集群的可视化视图，通过 Admin 你可以
 * 查看集群实时流量、定位异常问题等
 * 流量比例分发、参数路由等流量管控规则下发
 
-![Admin](/imgs/v3/what/admin.png)
+<img style="display:block;max-width:min(800px, 100%);height:auto;margin:12px 0;" alt="Admin" src="/imgs/v3/reference/admin/console-new/overview.png"/>
 
 ### 服务网格
 将 Dubbo 接入 Istio 等服务网格治理体系。
