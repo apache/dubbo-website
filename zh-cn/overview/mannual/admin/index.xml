@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Admin 控制台操作手册 on Apache Dubbo</title><link>https://dubbo.apache.org/zh-cn/overview/mannual/admin/</link><description>Recent content in Admin 控制台操作手册 on Apache Dubbo</description><generator>Hugo</generator><language>zh-cn</language><atom:link href="https://dubbo.apache.org/zh-cn/overview/mannual/admin/index.xml" rel="self" type="application/rss+xml"/><item><title>安装 Admin 并开始使用</title><link>https://dubbo.apache.org/zh-cn/overview/mannual/admin/quickstart/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://dubbo.apache.org/zh-cn/overview/mannual/admin/quickstart/</guid><description>&lt;p&gt;本文带你在 Kubernetes 集群中完成以下事情：&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;部署 Nacos（注册中心 / 配置中心 / 元数据中心）和 Dubbo Admin 控制台；&lt;/li&gt;
+&lt;li&gt;部署一套示例微服务（线上商城）；&lt;/li&gt;
+&lt;li&gt;通过浏览器访问商城和控制台。&lt;/li&gt;
+&lt;/ol&gt;
+&lt;h2 id="部署-dubbo-admin"&gt;部署 Dubbo Admin&lt;/h2&gt;
+&lt;h3 id="先决条件"&gt;先决条件&lt;/h3&gt;
+&lt;p&gt;开始之前，请确认：&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;有一个可用的 Kubernetes 集群，并且本机的 &lt;code&gt;kubectl&lt;/code&gt; 已经能访问它（可用 &lt;code&gt;kubectl get nodes&lt;/code&gt; 验证）。&lt;/li&gt;
+&lt;li&gt;本机已安装 &lt;code&gt;git&lt;/code&gt;、&lt;code&gt;openssl&lt;/code&gt;、&lt;code&gt;docker&lt;/code&gt;（用于构建镜像）。&lt;/li&gt;
+&lt;li&gt;你的账号有权限创建命名空间、Secret、Deployment、ClusterRole 等资源。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3 id="1-获取源码"&gt;1. 获取源码&lt;/h3&gt;
+&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-sh" data-lang="sh"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;git clone https://github.com/apache/dubbo-admin.git
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#b58900"&gt;cd&lt;/span&gt; dubbo-admin
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;后续命令均在 &lt;code&gt;dubbo-admin&lt;/code&gt; 仓库根目录下执行。&lt;/p&gt;
+&lt;h3 id="2-构建并推送-dubbo-admin-镜像"&gt;2. 构建并推送 Dubbo Admin 镜像&lt;/h3&gt;
+&lt;blockquote&gt;
+&lt;p&gt;&lt;strong&gt;为什么需要自己构建镜像？&lt;/strong&gt; 当前官方镜像更新较慢，建议基于仓库默认分支（&lt;code&gt;develop&lt;/code&gt;）最新源码自行构建镜像，并通过 &lt;code&gt;DUBBO_ADMIN_IMAGE&lt;/code&gt; 指定显式的自定义版本标签。&lt;/p&gt;
+&lt;/blockquote&gt;
+&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-sh" data-lang="sh"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#586e75"&gt;# 请替换为你自己的镜像仓库地址和自定义版本标签（例如 dev-20261214）&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#b58900"&gt;export&lt;/span&gt; &lt;span style="color:#268bd2"&gt;DUBBO_ADMIN_IMAGE&lt;/span&gt;&lt;span style="color:#719e07"&gt;=&lt;/span&gt;&amp;lt;your-registry&amp;gt;/dubbo-admin:&amp;lt;tag&amp;gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;docker build -t &lt;span style="color:#2aa198"&gt;&amp;#34;&lt;/span&gt;&lt;span style="color:#268bd2"&gt;$DUBBO_ADMIN_IMAGE&lt;/span&gt;&lt;span style="color:#2aa198"&gt;&amp;#34;&lt;/span&gt; .
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;docker push &lt;span style="color:#2aa198"&gt;&amp;#34;&lt;/span&gt;&lt;span style="color:#268bd2"&gt;$DUBBO_ADMIN_IMAGE&lt;/span&gt;&lt;span style="color:#2aa198"&gt;&amp;#34;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;注意事项：&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;构建时会同时编译前端（&lt;code&gt;ui-vue3&lt;/code&gt;）和后端，首次构建耗时较长。&lt;/li&gt;
+&lt;li&gt;如果构建机器与集群节点的 CPU 架构不同（例如在 Apple Silicon 上构建、集群为 amd64），请使用 &lt;code&gt;docker buildx build --platform linux/amd64 ...&lt;/code&gt; 指定目标架构。&lt;/li&gt;
+&lt;li&gt;如果你使用 minikube、kind 等本地集群，可以不推送到远程仓库，而是将镜像加载到集群中（例如 &lt;code&gt;kind load docker-image &amp;quot;$DUBBO_ADMIN_IMAGE&amp;quot;&lt;/code&gt;）。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3 id="3-执行部署脚本"&gt;3. 执行部署脚本&lt;/h3&gt;
+&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-sh" data-lang="sh"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;./release/kubernetes/dubbo-system/deploy.sh
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;脚本会依次完成：&lt;/p&gt;</description></item><item><title>架构</title><link>https://dubbo.apache.org/zh-cn/overview/mannual/admin/architecture/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://dubbo.apache.org/zh-cn/overview/mannual/admin/architecture/</guid><description>&lt;p&gt;回顾 &lt;a href="../../../what/overview/"&gt;Dubbo 服务治理体系的总体架构&lt;/a&gt;，Admin定位于服务治理控制面中的一个核心组件，负责微服务集群的服务治理以及可视化展示。从这些角度出发，Admin不仅从宏观视角提供对整个数据面集群的观测数据，还能够提供一些基础的服务治理能力。&lt;/p&gt;
+&lt;h2 id="整体架构"&gt;整体架构&lt;/h2&gt;
+&lt;img style="display:block;max-width:min(800px, 100%);height:auto;margin:12px 0;" alt="admin achitecture" src="https://dubbo.apache.org/imgs/v3/reference/admin/console-new/admin-architecture.png"/&gt;
+如图，admin分为两部分：用户可见的前端控制台和相应的后端服务构成。后端服务集成了一系列可观测组件和服务发现/运行组件。其中，可观测组件都是以可插拔的形式集成进来，而对于服务发现组件如nacos/zookeeper等，admin内置了对这些服务发现方式的支持，同时admin也内置了对服务运行的基础设施Kubernetes的支持。
+&lt;h2 id="roadmap"&gt;RoadMap&lt;/h2&gt;
+&lt;p&gt;未来，Dubbo Admin将围绕着如下功能进行演进：&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;支持更多的部署场景&lt;/li&gt;
+&lt;li&gt;完善服务治理的能力&lt;/li&gt;
+&lt;li&gt;智能运维&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;如果你也对此有兴趣，欢迎贡献代码！&lt;/p&gt;</description></item><item><title>Admin 服务测试功能简介</title><link>https://dubbo.apache.org/zh-cn/overview/mannual/admin/test/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://dubbo.apache.org/zh-cn/overview/mannual/admin/test/</guid><description>&lt;p&gt;服务测试功能通常提供给 Dubbo 服务的开发者使用，用来对自己发布的服务进行自测。通过在 Admin 控制台上模拟真实的消费端进程，对服务提供者发起调用，并验证调用结果是否符合预期。&lt;/p&gt;
+&lt;h2 id="使用方式"&gt;使用方式&lt;/h2&gt;
+&lt;h3 id="准备用例"&gt;准备用例&lt;/h3&gt;
+&lt;ol&gt;
+&lt;li&gt;
+&lt;p&gt;启动用例&lt;/p&gt;
+&lt;p&gt;可以参考 &lt;a href="https://dubbo.apache.org/zh-cn/overview/mannual/java-sdk/quick-start/"&gt;快速开始&lt;/a&gt; 启动一个简单的 Dubbo 服务，对于服务测试来说，只需要启动 provider 即可。&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;查询服务&lt;/p&gt;
+&lt;p&gt;完成服务端部署后，可以到 Admin 的 &lt;code&gt;服务测试&lt;/code&gt; 页面查询对应的服务:&lt;/p&gt;
+&lt;p&gt;&lt;img src="https://dubbo.apache.org/imgs/blog/admin/testSearch.jpg" alt="testSearch"&gt;&lt;/p&gt;
+&lt;p&gt;这里的信息和元数据类似，包含方法名，参数类型和返回值信息，点击右边的标签就可以进入服务测试页面&lt;/p&gt;
+&lt;/li&gt;
+&lt;/ol&gt;
+&lt;h3 id="执行服务测试"&gt;执行服务测试&lt;/h3&gt;
+&lt;p&gt;服务测试页面包含了两个 json 编辑器，参数类型的信息都是以 json 格式保存。&lt;/p&gt;
+&lt;p&gt;如以下示例所示，在左侧编辑器中填入对应的参数值(本例中数类型是 &lt;code&gt;String&lt;/code&gt; )，填写完成后点击 &lt;code&gt;执行&lt;/code&gt; 即可对服务端发起调用，调用结果展示在右边的编辑器中。&lt;/p&gt;
+&lt;p&gt;&lt;img src="https://dubbo.apache.org/imgs/blog/admin/testSuccess.jpg" alt="testSuccess"&gt;&lt;/p&gt;
+&lt;p&gt;如果调用失败，会显示详细的失败原因，下面来看一下调用失败的例子：&lt;/p&gt;
+&lt;p&gt;&lt;img src="https://dubbo.apache.org/imgs/blog/admin/testFail.jpg" alt="testFail"&gt;&lt;/p&gt;
+&lt;p&gt;本例中，先关掉 Dubbo 服务提供者的进程，再执行服务测试，可以看到返回的结果是&lt;code&gt;找不到服务提供者&lt;/code&gt;的异常。和普通调用一样，业务和框架的异常都会返回在结果中，方便业务排查。&lt;/p&gt;
+&lt;h3 id="复合类型参数的填写"&gt;复合类型参数的填写&lt;/h3&gt;
+&lt;p&gt;考虑 &lt;code&gt;UserService&lt;/code&gt; 中的以下方法和类型：&lt;/p&gt;
+&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-java" data-lang="java"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#586e75"&gt;//org.apache.dubbo.demo.api.UserService&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;Result &lt;span style="color:#268bd2"&gt;getUser&lt;/span&gt;(String name, UserInfoDO userInfoDO);
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-java" data-lang="java"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#268bd2"&gt;public&lt;/span&gt; &lt;span style="color:#268bd2"&gt;class&lt;/span&gt; &lt;span style="color:#268bd2"&gt;UserInfoDO&lt;/span&gt; {
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;private&lt;/span&gt; &lt;span style="color:#dc322f"&gt;int&lt;/span&gt; id;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;private&lt;/span&gt; LocationDO locationDO;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;private&lt;/span&gt; DepartmentDO departmentDO;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;@Override&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;public&lt;/span&gt; String &lt;span style="color:#268bd2"&gt;toString&lt;/span&gt;() {
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#719e07"&gt;return&lt;/span&gt; &lt;span style="color:#2aa198"&gt;&amp;#34;UserInfoDO{&amp;#34;&lt;/span&gt; &lt;span style="color:#719e07"&gt;+&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#2aa198"&gt;&amp;#34;id=&amp;#34;&lt;/span&gt; &lt;span style="color:#719e07"&gt;+&lt;/span&gt; id &lt;span style="color:#719e07"&gt;+&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#2aa198"&gt;&amp;#34;, locationDO=&amp;#34;&lt;/span&gt; &lt;span style="color:#719e07"&gt;+&lt;/span&gt; locationDO.toString() &lt;span style="color:#719e07"&gt;+&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#2aa198"&gt;&amp;#34;, departmentDO=&amp;#34;&lt;/span&gt; &lt;span style="color:#719e07"&gt;+&lt;/span&gt; departmentDO.toString() &lt;span style="color:#719e07"&gt;+&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#2aa198"&gt;&amp;#39;}&amp;#39;&lt;/span&gt;;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; }
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;}
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-java" data-lang="java"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#268bd2"&gt;public&lt;/span&gt; &lt;span style="color:#268bd2"&gt;class&lt;/span&gt; &lt;span style="color:#268bd2"&gt;DepartmentDO&lt;/span&gt; {
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;private&lt;/span&gt; String departName;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;private&lt;/span&gt; LocationDO departLocation;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;@Override&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;public&lt;/span&gt; String &lt;span style="color:#268bd2"&gt;toString&lt;/span&gt;() {
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#719e07"&gt;return&lt;/span&gt; &lt;span style="color:#2aa198"&gt;&amp;#34;DepartmentDO{&amp;#34;&lt;/span&gt; &lt;span style="color:#719e07"&gt;+&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#2aa198"&gt;&amp;#34;departName=&amp;#39;&amp;#34;&lt;/span&gt; &lt;span style="color:#719e07"&gt;+&lt;/span&gt; departName &lt;span style="color:#719e07"&gt;+&lt;/span&gt; &lt;span style="color:#2aa198"&gt;&amp;#39;\&amp;#39;&amp;#39;&lt;/span&gt; &lt;span style="color:#719e07"&gt;+&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#2aa198"&gt;&amp;#34;, departLocation=&amp;#34;&lt;/span&gt; &lt;span style="color:#719e07"&gt;+&lt;/span&gt; departLocation.toString() &lt;span style="color:#719e07"&gt;+&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#2aa198"&gt;&amp;#39;}&amp;#39;&lt;/span&gt;;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; }
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;}
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-java" data-lang="java"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#268bd2"&gt;public&lt;/span&gt; &lt;span style="color:#268bd2"&gt;class&lt;/span&gt; &lt;span style="color:#268bd2"&gt;LocationDO&lt;/span&gt; {
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;private&lt;/span&gt; String address;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;private&lt;/span&gt; &lt;span style="color:#dc322f"&gt;int&lt;/span&gt; postNum;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;@Override&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;public&lt;/span&gt; String &lt;span style="color:#268bd2"&gt;toString&lt;/span&gt;() {
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#719e07"&gt;return&lt;/span&gt; &lt;span style="color:#2aa198"&gt;&amp;#34;LocationDO{&amp;#34;&lt;/span&gt; &lt;span style="color:#719e07"&gt;+&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#2aa198"&gt;&amp;#34;address=&amp;#39;&amp;#34;&lt;/span&gt; &lt;span style="color:#719e07"&gt;+&lt;/span&gt; address &lt;span style="color:#719e07"&gt;+&lt;/span&gt; &lt;span style="color:#2aa198"&gt;&amp;#39;\&amp;#39;&amp;#39;&lt;/span&gt; &lt;span style="color:#719e07"&gt;+&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#2aa198"&gt;&amp;#34;, postNum=&amp;#34;&lt;/span&gt; &lt;span style="color:#719e07"&gt;+&lt;/span&gt; postNum &lt;span style="color:#719e07"&gt;+&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#2aa198"&gt;&amp;#39;}&amp;#39;&lt;/span&gt;;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; }
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;}
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;参数是比较复杂的符合类型参数，服务测试的时候，会逐层展开填写每一个field的值，如下图所示：
+&lt;img src="https://dubbo.apache.org/imgs/blog/admin/complex.jpg" alt="complex"&gt;
+同样可以调用成功并且返回结果&lt;/p&gt;</description></item><item><title>Admin 服务 Mock 功能简介</title><link>https://dubbo.apache.org/zh-cn/overview/mannual/admin/mock/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://dubbo.apache.org/zh-cn/overview/mannual/admin/mock/</guid><description>&lt;p&gt;Mock 功能是设计用来提升微服务研发与测试效率的，它可以短路 Consumer 侧发起的远程调用，提前返回预先设定好的 Mock 值，这样即使在没有 Provider 可用的情况下，消费端也能正常的推进开发、测试进程。除此之外，mock 也可用于快速模拟负责返回值的测试数据、模拟服务端异常等场景&lt;/p&gt;
+&lt;p&gt;需要注意的是，Mock 能力仅限用于测试环境，应避免将其用于生产环境。&lt;/p&gt;
+&lt;h1 id="设计背景"&gt;设计背景&lt;/h1&gt;
+&lt;p&gt;在跨团队或是多应用开发时，在前期开发中往往会出现依赖的服务还未开发完成的情况，这样就会导致流程的阻塞，影响研发效率。基于这种情况，Dubbo Admin 提供了 mock 能力来解耦 Consumer 与 Provider 之间的依赖，以确保在 Provider 未就绪的情况下 Consumer 仍能正常开展测试，提高研发效率。&lt;/p&gt;
+&lt;p&gt;Dubbo 框架本身设计有服务降级（有时也称为 mock）能力，通过配置 &lt;code&gt;org.apache.dubbo.config.ReferenceConfig&lt;/code&gt; 的 mock 字段（可设置为true或是对应接口的Mock实现）或动态配置规则，此时就可以启动服务降级能力。这种服务降级能力是为生产环境的限流降级准备的，虽然也可以用于本地开发测试场景，但灵活度并不高，基于提升开发效率的根本诉求，我们设计了基于 Admin 的服务降级能力。&lt;/p&gt;
+&lt;p&gt;Dubbo Admin 服务 mock 是一种更为轻量和便捷实现方式，主要用于开发测试阶段的，目标是提升微服务场景下的整体研发效率。需求详见：&lt;a href="https://github.com/apache/dubbo-admin/issues/757"&gt;Dubbo Admin Mock需求&lt;/a&gt;。&lt;/p&gt;
+&lt;h2 id="架构设计"&gt;架构设计&lt;/h2&gt;
+&lt;p&gt;&lt;img src="https://dubbo.apache.org/imgs/v3/reference/admin/console/mock-architecture.png" alt="admin-mock-architecture.png"&gt;&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;实现 Mock 能力，Dubbo 框架与 Admin 侧要支持的能力&lt;/strong&gt;&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Dubbo Admin
+&lt;ul&gt;
+&lt;li&gt;规则管理
+&lt;ul&gt;
+&lt;li&gt;规则新增&lt;/li&gt;
+&lt;li&gt;规则查询&lt;/li&gt;
+&lt;li&gt;规则修改&lt;/li&gt;
+&lt;li&gt;规则删除&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/li&gt;
+&lt;li&gt;请求历史记录&lt;/li&gt;
+&lt;li&gt;Mock 请求数据查询&lt;/li&gt;
+&lt;li&gt;MockService Provider
+&lt;ul&gt;
+&lt;li&gt;根据规则生成 Mock 数据&lt;/li&gt;
+&lt;li&gt;响应 Consumer Mock 请求&lt;/li&gt;
+&lt;li&gt;保存请求和返回数据&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/li&gt;
+&lt;li&gt;Dubbo
+&lt;ul&gt;
+&lt;li&gt;根据 mock 开关配置，转发请求到 Admin 注册的 MockService&lt;/li&gt;
+&lt;li&gt;处理 mock 返回值并转换为匹配方法签名的强类型数据&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;strong&gt;Mock 请求原理时序图&lt;/strong&gt;&lt;/p&gt;</description></item><item><title>配置说明</title><link>https://dubbo.apache.org/zh-cn/overview/mannual/admin/configuration/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://dubbo.apache.org/zh-cn/overview/mannual/admin/configuration/</guid><description>&lt;p&gt;Dubbo Admin 启动时通过 &lt;code&gt;-c&lt;/code&gt; 参数加载 YAML 配置文件：&lt;/p&gt;
+&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-sh" data-lang="sh"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;/app/dubbo-admin run -c /etc/dubbo-admin/dubbo-admin.yaml
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;在 Kubernetes 部署场景下，配置位于 &lt;code&gt;release/kubernetes/dubbo-system/dubbo-admin.yaml&lt;/code&gt; 的 ConfigMap &lt;code&gt;dubbo-admin-config&lt;/code&gt; 中。&lt;/p&gt;
+&lt;h2 id="顶层配置概览"&gt;顶层配置概览&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;discovery&lt;/code&gt;（&lt;strong&gt;必填&lt;/strong&gt;）：注册中心 / 配置中心 / 元数据中心配置，支持同时接入多个集群（&lt;code&gt;nacos2&lt;/code&gt;、&lt;code&gt;zookeeper&lt;/code&gt;、&lt;code&gt;mock&lt;/code&gt;）。&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;console&lt;/code&gt;（&lt;strong&gt;必填&lt;/strong&gt;）：控制台 HTTP 服务、认证鉴权（密码 / GitHub / OIDC）以及可观测看板地址。&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;engine&lt;/code&gt;（可选）：基础设施运行引擎配置（&lt;code&gt;kubernetes&lt;/code&gt; / &lt;code&gt;mock&lt;/code&gt;），默认 &lt;code&gt;mock&lt;/code&gt;。&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;observability&lt;/code&gt;（可选）：Grafana、Prometheus、Jaeger 等可观测性后端地址。&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;store&lt;/code&gt;（可选）：Admin 内部资源存储引擎（&lt;code&gt;memory&lt;/code&gt; / &lt;code&gt;mysql&lt;/code&gt; / &lt;code&gt;postgres&lt;/code&gt;），默认 &lt;code&gt;memory&lt;/code&gt;。&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;ruleVersioning&lt;/code&gt;（可选）：流量治理规则的版本历史保留策略，默认每条规则保留 &lt;code&gt;20&lt;/code&gt; 个版本。&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;eventBus&lt;/code&gt;（可选）：内部事件总线缓冲区大小配置，默认 &lt;code&gt;1024&lt;/code&gt;。&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;log&lt;/code&gt;（可选）：Dubbo Admin 自身进程日志级别与轮转配置。&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;diagnostics&lt;/code&gt;（可选）：健康检查与就绪探针服务端口配置，默认 &lt;code&gt;5680&lt;/code&gt;。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr&gt;
+&lt;h2 id="服务发现discovery"&gt;服务发现（&lt;code&gt;discovery&lt;/code&gt;）&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;discovery&lt;/code&gt; 为列表类型，支持同时接入多个注册中心（每个 &lt;code&gt;discovery&lt;/code&gt; 必须具有唯一的 &lt;code&gt;id&lt;/code&gt;）。&lt;/p&gt;
+&lt;h3 id="配置示例"&gt;配置示例&lt;/h3&gt;
+&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-yaml" data-lang="yaml"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#268bd2"&gt;discovery&lt;/span&gt;:
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; - &lt;span style="color:#268bd2"&gt;id&lt;/span&gt;: nacos2.5
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;name&lt;/span&gt;: nacos2.5-standalone
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;type&lt;/span&gt;: nacos2
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;address&lt;/span&gt;:
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;registry&lt;/span&gt;: nacos://nacos.dubbo-system.svc:8848?username=nacos&amp;amp;password=nacos
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;configCenter&lt;/span&gt;: nacos://nacos.dubbo-system.svc:8848?username=nacos&amp;amp;password=nacos
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;metadataReport&lt;/span&gt;: nacos://nacos.dubbo-system.svc:8848?username=nacos&amp;amp;password=nacos
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;properties&lt;/span&gt;:
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;configWatchPeriod&lt;/span&gt;: &lt;span style="color:#2aa198"&gt;30&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;serviceWatchPeriod&lt;/span&gt;: &lt;span style="color:#2aa198"&gt;30&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#586e75"&gt;# Zookeeper 示例&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#586e75"&gt;# - id: zk3.6&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#586e75"&gt;# name: localhost-zookeeper&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#586e75"&gt;# type: zookeeper&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#586e75"&gt;# address:&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#586e75"&gt;# registry: zookeeper://127.0.0.1:2181&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#586e75"&gt;# configCenter: zookeeper://127.0.0.1:2181&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#586e75"&gt;# metadataReport: zookeeper://127.0.0.1:2181&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;h3 id="参数说明"&gt;参数说明&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;id&lt;/code&gt;（&lt;strong&gt;必填&lt;/strong&gt;）：集群唯一标识（对应多集群切换时的 Mesh ID，需与 K8s Pod 标签 &lt;code&gt;org.apache.dubbo/registry&lt;/code&gt; 一致）。&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;name&lt;/code&gt;（&lt;strong&gt;必填&lt;/strong&gt;）：控制台展示名称。&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;type&lt;/code&gt;（&lt;strong&gt;必填&lt;/strong&gt;）：类型，可选 &lt;code&gt;nacos2&lt;/code&gt;、&lt;code&gt;zookeeper&lt;/code&gt;、&lt;code&gt;mock&lt;/code&gt;（&lt;code&gt;mock&lt;/code&gt; 仅用于开发测试）。&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;address.registry&lt;/code&gt;（非 &lt;code&gt;mock&lt;/code&gt; 时&lt;strong&gt;必填&lt;/strong&gt;）：注册中心地址。&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;address.configCenter&lt;/code&gt;（可选，默认同 &lt;code&gt;address.registry&lt;/code&gt;）：配置中心地址。&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;address.metadataReport&lt;/code&gt;（可选，默认同 &lt;code&gt;address.registry&lt;/code&gt;）：元数据中心地址。&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;properties.configWatchPeriod&lt;/code&gt;（可选，默认 &lt;code&gt;30&lt;/code&gt;）：仅 Nacos2，定时拉取全量配置的周期（单位：秒）。&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;properties.serviceWatchPeriod&lt;/code&gt;（可选，默认 &lt;code&gt;30&lt;/code&gt;）：仅 Nacos2，定时拉取全量服务列表的周期（单位：秒）。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr&gt;
+&lt;h2 id="运行引擎engine"&gt;运行引擎（&lt;code&gt;engine&lt;/code&gt;）&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;engine&lt;/code&gt; 用于对接基础设施运行时（目前支持 Kubernetes），将容器/Pod 状态与注册中心中的 RPC 实例合并展示。未配置时默认使用 &lt;code&gt;mock&lt;/code&gt;（不启用基础设施发现）。&lt;/p&gt;</description></item></channel></rss>
