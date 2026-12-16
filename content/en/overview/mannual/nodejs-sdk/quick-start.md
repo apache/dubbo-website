@@ -8,7 +8,7 @@ type: docs
 weight: 1
 ---
 
-This guide publishes one Protobuf service and calls it with Node.js over HTTP/2 Triple and HTTP/1.1 ProtoJSON. Build the example from the `dubbo3` source branch so the provider and consumer use the SDK in the same workspace. [Node.js example source](https://github.com/apache/dubbo-js/tree/dubbo3/example/dubbo-node-example)
+This guide publishes one Protobuf service and calls it with Node.js over HTTP/2 Triple and HTTP/1.1 ProtoJSON. Build the example from the `dubbo3` branch so the provider and consumer use the SDK in the same workspace. [Node.js example source](https://github.com/apache/dubbo-js/tree/dubbo3/example/dubbo-node-example)
 
 ## Prerequisites {#precondition}
 
@@ -60,9 +60,9 @@ import { createDubbo } from "@apachedubbo/dubbo-node";
 import { ExampleService } from "./gen/example_dubbo.js";
 
 const app = createDubbo({
-  application: { name: "example-provider" },
-  protocol: {
-    tri: { host: "127.0.0.1", port: 50051, httpJson: { port: 8080 } },
+  name: "example-provider",
+  listeners: {
+    tri: { host: "127.0.0.1", port: 50051, http1: { port: 8080 } },
   },
 });
 
@@ -71,7 +71,7 @@ app.publish(ExampleService, {
 }, {
   group: "dubbo",
   version: "1.0.0",
-  methods: { say: { timeoutMs: 1500, executes: 16 } },
+  methods: { say: { timeoutMs: 1500, concurrency: { limit: 16 } } },
 });
 
 await app.start();
@@ -87,19 +87,18 @@ Port `50051` serves cleartext HTTP/2 Triple and port `8080` serves HTTP/1.1. The
 
 ## Call the service {#accessService}
 
-Use `reference()` to create a typed client. Set `checkTimeoutMs` for the startup check and `timeoutMs` on the RPC for its own deadline.
+Use `reference()` to create a typed client. Set `startup.timeoutMs` for the startup check and `timeoutMs` on the RPC for its own deadline.
 
 ```ts
 import { createDubbo } from "@apachedubbo/dubbo-node";
 import { ExampleService } from "./gen/example_dubbo.js";
 
-const app = createDubbo({ application: { name: "example-consumer" } });
+const app = createDubbo({ name: "example-consumer" });
 const client = app.reference(ExampleService, {
-  url: "http://127.0.0.1:50051",
+  target: { url: "http://127.0.0.1:50051" },
   group: "dubbo",
   version: "1.0.0",
-  check: true,
-  checkTimeoutMs: 5000,
+  startup: { mode: "check", timeoutMs: 5000 },
 });
 
 try {
@@ -149,3 +148,26 @@ Next, [discover addresses and configure load balancing](../service-discovery/), 
 ## Try other encodings
 
 Restart the sample provider with `DUBBO_TRIPLE_MEDIA=1`. Follow the [message format guide](../content-type/) to send framed JSON and bare Protobuf requests.
+
+
+### Direct calls without discovery
+
+Run `pnpm direct` in the example directory. Multiple clients can share a transport. Its creator closes it after the last call.
+
+```ts
+import { createClient } from "@apachedubbo/dubbo";
+import { createTripleTransport } from "@apachedubbo/dubbo-node";
+import { ExampleService } from "./gen/example_dubbo.js";
+
+const transport = createTripleTransport({ baseUrl: "http://127.0.0.1:50051" });
+const client = createClient(ExampleService, transport, {
+  serviceGroup: "dubbo",
+  serviceVersion: "1.0.0",
+});
+try {
+  const response = await client.say({ sentence: "Hello World" }, { timeoutMs: 1000 });
+  console.log(response.sentence);
+} finally {
+  await transport.close();
+}
+```

@@ -15,7 +15,7 @@ Dubbo Java 3.3 与 Node.js 共用 Dubbo 的[应用级服务发现](../service-di
 | Triple IDL | 共用 `.proto`，生成客户端和服务描述符。Triple 通过 HTTP/2 传输 Protobuf 消息。 | Java ↔ Node.js，支持一元和流式 RPC。 |
 | Triple Hessian2 | Java 发布接口，Node.js 声明 Java 方法签名，通过 Triple Wrapper 发送 Hessian2 参数。 | Node.js → Java，支持一元 RPC。 |
 
-Node.js 提供者通过 `publish()` 发布 Protobuf IDL 服务，可开启 [HTTP/1.1 JSON 监听](../quick-start/#http-json)，让同一个 IDL 服务接受 ProtoJSON 请求。Dubbo Java 也可通过 HTTP/1.1 `application/json` 提供独立的 Java 接口调用方式，Node.js 消费者用 `encoding: "http-json"` 选择该方式。
+Node.js 提供者通过 `publish()` 发布 Protobuf IDL 服务，可开启 [HTTP/1.1 JSON 监听](../quick-start/#http-json)，让同一个 IDL 服务接受 ProtoJSON 请求。Dubbo Java 也可通过 HTTP/1.1 `application/json` 提供独立的 Java 接口调用方式，Node.js 消费者用 `contentType: "application/json"` 选择该方式。
 
 ## 对齐应用级服务发现配置
 
@@ -37,7 +37,7 @@ Java 消费者可设置 `dubbo.application.service-discovery.migration=FORCE_APP
 
 Node.js 提供者默认使用 `application.metadataType: "local"`。使用远程元数据时，Java 提供者设置 `dubbo.application.metadata-type=remote`，Node.js 提供者设置 `application.metadataType: "remote"`。Java 的 `dubbo.metadata-report.address` 和 Node.js 的 `metadataReport.registry` 指向同一个元数据中心，Node.js 配置填入注册中心 ID。该中心保存接口到应用的映射，以及按修订号索引的远程元数据。
 
-接入 Nacos 3.2 时，Node.js 可用 `nacosApiVersion=v3` 选择 HTTP v3，Java 侧继续使用 Java 注册中心客户端的地址格式。两个客户端须能读取同一组实例和元数据。使用 TLS 时，在 `connection.tls` 配置读取本地元数据所需的信任信息。Reference 可单独覆盖业务 RPC 的 TLS 设置。[发现服务的 TLS 配置](https://github.com/apache/dubbo-js/blob/dubbo3/packages/dubbo-node/README.md#tls-for-discovered-services)
+接入 Nacos 3.2 时，Node.js 可用 `apiVersion: "v3"` 选择 HTTP v3，Java 侧继续使用 Java 注册中心客户端的地址格式。两个客户端须能读取同一组实例和元数据。使用 TLS 时，在 `connection.tls` 配置读取本地元数据所需的信任信息。Reference 可单独覆盖业务 RPC 的 TLS 设置。[发现服务的 TLS 配置](https://github.com/apache/dubbo-js/blob/dubbo3/packages/dubbo-node/README.md#tls-for-discovered-services)
 
 ## Triple IDL 与 Protobuf
 
@@ -45,16 +45,17 @@ Node.js 提供者默认使用 `application.metadataType: "local"`。使用远程
 
 ```ts
 import { createDubbo } from "@apachedubbo/dubbo-node";
+import { zookeeper } from "@apachedubbo/dubbo-node/zookeeper";
 import { ExampleService } from "./gen/example_dubbo.js";
 
 const app = createDubbo({
-  application: { name: "java-idl-consumer" },
-  registry: { main: { address: "zookeeper://127.0.0.1:2181" } },
+  name: "java-idl-consumer",
+  registry: zookeeper("127.0.0.1:2181"),
 });
 const client = app.reference(ExampleService, {
   group: "dubbo",
   version: "1.0.0",
-  check: true,
+  startup: { mode: "check", timeoutMs: 5000 },
 });
 try {
   await app.start();
@@ -66,7 +67,7 @@ try {
 
 Java 调用 Node.js 时，先[通过注册中心启动 Node.js 提供者](../service-discovery/)。在 Java 中为生成的服务接口创建 `ReferenceConfig`，将 `protocol` 设为 `tri`，并设置与提供者一致的分组和版本。示例使用 `dubbo` 和 `1.0.0`。把 Reference 和注册中心加入 `DubboBootstrap` 并启动，再通过 `reference.get()` 获取服务代理发起调用。下文的回归用例使用真实 Java 进程验证两个方向的发现与调用。[互操作用例中的 Java 消费者实现](https://github.com/apache/dubbo-js/blob/dubbo3/packages/dubbo-node-test/java/src/main/java/org/apache/dubbo/js/interop/DiscoveryMain.java)
 
-直连时在 Node.js Reference 中设置 `url: "http://127.0.0.1:50051"`。明文 HTTP/2 使用 `http://`，TLS 使用 `https://`。自行管理传输的 Node.js 客户端可通过 `createTripleTransport()` 配合 `createPromiseClient()` 创建。[Triple 传输 API](https://github.com/apache/dubbo-js/blob/dubbo3/packages/dubbo-node/README.md#call-dubbo-java-33-with-protobuf)
+直连时在 Node.js Reference 中设置 `target: { url: "http://127.0.0.1:50051" }`。明文 HTTP/2 使用 `http://`，TLS 使用 `https://`。自行管理传输的 Node.js 客户端可通过 `createTripleTransport()` 配合 `createClient()` 创建。[Triple 传输 API](https://github.com/apache/dubbo-js/blob/dubbo3/packages/dubbo-node/README.md#call-dubbo-java-33-with-protobuf)
 
 ### 区分发现接口名与请求路径
 
@@ -81,21 +82,21 @@ const scope = {
 const client = consumer.reference(WireInterop, scope);
 provider.publish(WireInterop, implementation, {
   ...scope,
-  useJavaPackageAsPath: true,
+  java: { usePackageAsPath: true },
 });
 ```
 
-发布时默认使用 IDL 服务名。设置 `useJavaPackageAsPath: true` 后，默认路径使用 `interfaceName`。可以用服务的 `path` 覆盖默认值，用协议的 `contextPath` 添加前缀。例如前缀为 `edge`，路径为 `orders` 时，直连地址为 `tri://127.0.0.1:50051/edge/orders`，方法名由客户端追加。引用的 `path` 可以显式覆盖完整服务路径。
+发布时默认使用 IDL 服务名。设置 `java: { usePackageAsPath: true }` 后，默认路径使用 `interfaceName`。可以用服务的 `path` 覆盖默认值，用协议的 `contextPath` 添加前缀。例如前缀为 `edge`，路径为 `orders` 时，直连地址为 `tri://127.0.0.1:50051/edge/orders`，方法名由客户端追加。引用的 `path` 可以显式覆盖完整服务路径。
 
-Dubbo Java 3.3.0 和 3.3.7 的应用级发现按通告路径建索引，按接口名查找。两者不同时，Java 消费者可能找不到提供者。若既需要自定义路径又要支持 Java 发现，可显式设置服务的 `javaDiscoveryAlias: true`。这会额外开放并通告不带前缀的接口全名路径。两个入口共享分组、版本、令牌和执行限额。启用前请确认网关规则也覆盖新增入口。
+Dubbo Java 3.3.0 和 3.3.7 的应用级发现按通告路径建索引，按接口名查找。两者不同时，Java 消费者可能找不到提供者。若既需要自定义路径又要支持 Java 发现，可显式设置服务的 `java: { discoveryAlias: true }`。这会额外开放并通告不带前缀的接口全名路径。两个入口共享分组、版本、令牌和执行限额。启用前请确认网关规则也覆盖新增入口。
 
 ## Triple Wrapper 与 Hessian2
 
 通过发现调用 Java 原生接口时，SDK 会分别处理两种编码的默认路径。例如接口为 `demo.Orders`，Java 通告路径为 `edge/billing`，Wrapper 使用 `edge/billing`，HTTP JSON 使用 `edge/billing/demo.Orders`。只通告单段别名 `billing` 时，上述 Java 版本的 Wrapper 使用接口全名。直连 `tri://` 使用指定的实际路径。自定义 REST 映射请显式设置路径，SDK 不会通过重发业务请求猜测路径。
 
-Java 提供者通过 Triple 发布 Java 接口，并为该协议设置 `dubbo.protocol.serialization=hessian2`。Node.js 通过 `defineJavaInterface()` 和 `javaUnary()` 声明一元 RPC。用 Java 运行时类型名填写 `parameterTypes` 和 `returnType`，重载签名使用不同的 JavaScript 方法名。Wrapper 会携带 Java 声明类型及序列化器信息。
+Java 提供者通过 Triple 发布 Java 接口，并为该协议设置 `dubbo.protocol.serialization=hessian2`。Node.js 通过 `defineJavaInterface()` 和 `java.method()` 声明一元 RPC。 `args` 与 `returns` 中的 Schema 同时决定 JS 类型和 Java 运行时签名。Wrapper 会携带 Java 声明类型及序列化器信息。
 
-Dubbo Java 3.3 的 IDL 和 Wrapper 调用都可使用 `application/grpc+proto`。客户端通过服务描述符或 `encoding: "wrapper"` 选择消息格式。
+Dubbo Java 3.3 的 IDL 和 Wrapper 调用都可使用 `application/grpc+proto`。客户端通过服务描述符或 `defineJavaInterface()` 选择消息格式。
 
 按[快速开始](../quick-start/)构建工作区示例。使用 JDK 17 或更新版本和 Maven 启动 Dubbo Java 3.3.7 的示例提供者。为 Java 提供者和 Node.js 消费者指定同一个 ZooKeeper 地址，即可通过应用级服务发现发起调用。
 
@@ -112,43 +113,27 @@ DUBBO_REGISTRY_URL='zookeeper://127.0.0.1:2181' \
 Node.js 客户端通过下面的方式声明 `greet(String)` 并创建托管 Reference。
 
 ```ts
-import { createDubbo, defineJavaInterface, javaUnary } from "@apachedubbo/dubbo-node";
+import { createDubbo } from "@apachedubbo/dubbo-node";
+import { defineJavaInterface, java } from "@apachedubbo/dubbo-node/java";
+import { zookeeper } from "@apachedubbo/dubbo-node/zookeeper";
 
+const Profile = java.object("org.apache.dubbo.example.Profile", {
+  id: java.long(), tags: java.list(java.string()),
+});
 const GreetingService = defineJavaInterface("org.apache.dubbo.example.GreetingService", {
-  greet: javaUnary<[name: string], string>({
-    method: "greet",
-    parameterTypes: ["java.lang.String"],
-    returnType: "java.lang.String",
-  }),
-  findProfile: javaUnary<[id: bigint], { id: bigint; tags: string[] }>({
-    method: "findProfile",
-    parameterTypes: ["long"],
-    returnType: "org.apache.dubbo.example.Profile",
-    returnSchema: {
-      kind: "object",
-      className: "org.apache.dubbo.example.Profile",
-      fields: {
-        id: "long",
-        tags: { kind: "list", element: "java.lang.String" },
-      },
-    },
-  }),
+  greet: java.method({ args: [java.string()], returns: java.string() }),
+  findProfile: java.method({ args: [java.long()], returns: Profile }),
 });
-
-const app = createDubbo({
-  application: { name: "java-example-consumer" },
-  registry: { main: { address: "zookeeper://127.0.0.1:2181" } },
-});
-const client = app.referenceJava(GreetingService, {
-  group: "dubbo",
-  version: "1.0.0",
-  encoding: "wrapper",
-  check: true,
+const app = createDubbo({ name: "java-consumer", registry: zookeeper("127.0.0.1:2181") });
+const client = app.reference(GreetingService, {
+  group: "dubbo", version: "1.0.0",
+  transport: { hessian: { maxDepth: 32, maxReferences: 2048 } },
+  startup: { mode: "check", timeoutMs: 5000 },
 });
 try {
   await app.start();
-  console.log(await client.greet("Ada", { timeoutMs: 1500 }));
-  const profile = await client.findProfile(9007199254740993n, { timeoutMs: 1500 });
+  console.log(await client.greet("Ada", { timeoutMs: 1000 }));
+  const profile = await client.findProfile(9007199254740993n);
   console.log(profile.id, profile.tags);
 } finally {
   await app.close();
@@ -160,15 +145,15 @@ try {
 | Java 数据 | Hessian2 模式下的 Node.js 表示 |
 | --- | --- |
 | `long` | 用 `bigint` 保留完整的 64 位整数精度。 |
-| 嵌套 DTO | 方法签名无法推断字段类型时，用对象 schema 声明具体的 Java `className` 和 `fields`。 |
-| 泛型 `List`、`Set`、`Map` | 方法签名填写擦除后的类名，例如 `java.util.Map`。通过 `parameterSchemas` 和 `returnSchema` 声明元素、键和值的类型。按需传入原生 `Map` 和 `Set`。 |
+| 嵌套 DTO | 每层用 `java.object` 和实际 Java 类名声明字段 |
+| 泛型集合 | 用 `java.list`、`java.set` 和 `java.map` 绑定元素、键、值的 Schema。JS 端用数组、Set 和 Map |
 | 共享对象或循环引用 | Wrapper 保留单个参数或返回值内部的对象引用关系。 |
 
 [Hessian2 值类型 schema 参考](https://github.com/apache/dubbo-js/blob/dubbo3/packages/dubbo-node/README.md#hessian2-value-schemas)
 
 ### 限制 Hessian2 响应
 
-为 Wrapper 引用或直连的 Java 接口客户端设置 `hessian: { maxDepth: 32, maxCollectionSize: 1024, maxReferences: 2048 }`，分别限制嵌套值深度、每个列表或映射的元素数及每个类的字段数、对象引用表及类表和类型表的容量。默认值依次为 64、65536、65536。外层仍用 `readMaxBytes` 限制报文大小。需要限制类型时，用 `allowedTypes` 列出允许的 DTO、带类型容器和异常的线上完整类型名。空数组拒绝命名类型，省略则不限制名称。
+受管 Wrapper 引用配置 `transport.hessian`，直连 `createJavaTransport` 配置 `hessian`。例如 `{ maxDepth: 32, maxCollectionSize: 1024, maxReferences: 2048 }`，分别限制嵌套值深度、每个列表或映射的元素数及每个类的字段数、对象引用表及类表和类型表的容量。默认值依次为 64、65536、65536。外层仍用 `readMaxBytes` 限制报文大小。需要限制类型时，用 `allowedTypes` 列出允许的 DTO、带类型容器和异常的线上完整类型名。空数组拒绝命名类型，省略则不限制名称。
 
 超过预算返回 `ResourceExhausted`，拒绝类型返回 `PermissionDenied`，报文损坏返回 `DataLoss`。检查在 schema 转换之前执行，不影响 HTTP JSON。Java 抛出的异常和作为值正常返回的异常分别处理。
 
@@ -182,3 +167,6 @@ pnpm --filter @apachedubbo/dubbo-node-test test:interop
 ```
 
 [Java 互操作测试说明](https://github.com/apache/dubbo-js/tree/dubbo3/packages/dubbo-node-test#dubbo-java-interoperability)
+
+
+重载方法使用不同的本地键，例如 `byId: java.method({ name: "find", args: [java.long()], returns: Profile })`。配置写在 `methods.byId`，Java 侧属性保留 `find`。重载使用 Wrapper。JSON 无法表达循环引用，Map 的 JSON 键必须是字符串。递归 DTO 使用 `java.lazy`，精确的 long 使用 `bigint`。

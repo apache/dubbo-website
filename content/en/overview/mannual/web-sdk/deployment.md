@@ -10,21 +10,21 @@ weight: 2
 
 | Browser client | Endpoint | Supported calls |
 | --- | --- | --- |
-| `createDubboTransport()` | A Triple endpoint that supports browser HTTP requests. JSON is the default. Set `useBinaryFormat: true` when the endpoint accepts Protobuf. | Unary and server streaming. |
+| `createTripleTransport()` | A Triple endpoint that supports browser HTTP requests. JSON is the default. Set `useBinaryFormat: true` when the endpoint accepts Protobuf. | Unary and server streaming. |
 | `createGrpcWebTransport()` | A gRPC-Web listener or gateway. The default is binary Protobuf. | Unary and server streaming. |
 
 Both transports use Fetch. A plain HTTP JSON endpoint can handle the Triple unary example. Server streaming requires a compatible framed response. For a generated streaming method, consume the result with `for await (const message of client.watch(request, options))`, substituting your own method name. The browser transports return `Unimplemented` for client-streaming and bidirectional RPCs. The gRPC-Web client uses binary frames and does not implement `grpc-web-text`.
 
 Native HTTP/2 gRPC or Triple and Java-interface Hessian2 require a suitable backend endpoint or gateway. The browser targets a reachable URL. A Node.js gateway can use the [Node.js SDK](../../nodejs-sdk/) to discover providers or call Java interfaces. The Web SDK uses generated Protobuf descriptors for typed clients. If you call a documented ProtoJSON HTTP endpoint directly with Fetch, use its published URL and JSON contract.
 
-The [quick start](../quick-start/) uses the Node.js provider for both browser transports. Pass `serviceGroup` and `serviceVersion` to `createPromiseClient()` for either transport. These options supply the Dubbo routing headers and take precedence over the corresponding per-call headers.
+The [quick start](../quick-start/) uses the Node.js provider for both browser transports. Pass `serviceGroup` and `serviceVersion` to `createClient()` for either transport. These options supply the Dubbo routing headers and take precedence over the corresponding per-call headers.
 
 ```ts
-import { createPromiseClient } from "@apachedubbo/dubbo";
+import { createClient } from "@apachedubbo/dubbo";
 import { createGrpcWebTransport } from "@apachedubbo/dubbo-web";
 import { ExampleService } from "./util/gen/example_dubbo.js";
 
-const client = createPromiseClient(ExampleService, createGrpcWebTransport({
+const client = createClient(ExampleService, createGrpcWebTransport({
   baseUrl: new URL("/rpc", window.location.origin).href,
 }), {
   serviceGroup: "dubbo",
@@ -38,18 +38,18 @@ For Dubbo Java HTTP/1.1 IDL endpoints, the interoperability suite verifies the s
 
 ## Choose a format per call {#content-type}
 
-Use the Web SDK from [dubbo3](https://github.com/apache/dubbo-js/tree/dubbo3/packages/dubbo-web), the quick start proxy and a provider accepting both formats. In the browser Network panel, the first POST should carry bare Protobuf. The second returns to JSON.
+Use the Web SDK from [Dubbo JS](https://github.com/apache/dubbo-js/tree/dubbo3/packages/dubbo-web), the quick start proxy and a provider accepting both formats. In the browser Network panel, the first POST should carry bare Protobuf. The second returns to JSON.
 
 ```ts
-import { createPromiseClient } from "@apachedubbo/dubbo";
-import { createDubboTransport } from "@apachedubbo/dubbo-web";
+import { createClient } from "@apachedubbo/dubbo";
+import { createTripleTransport } from "@apachedubbo/dubbo-web";
 import { ExampleService } from "./util/gen/example_dubbo.js";
 
-const transport = createDubboTransport({
+const transport = createTripleTransport({
   baseUrl: new URL("/rpc", window.location.origin).href,
   contentType: "application/json",
 });
-const client = createPromiseClient(ExampleService, transport, {
+const client = createClient(ExampleService, transport, {
   serviceGroup: "dubbo", serviceVersion: "1.0.0",
 });
 const binary = await client.say({ sentence: "Ada" }, { contentType: "application/proto" });
@@ -57,9 +57,9 @@ const json = await client.say({ sentence: "Bob" });
 console.log(binary.sentence, json.sentence);
 ```
 
-- `createDubboTransport` accepts explicit `application/json` and `application/proto` for unary calls. Omit `contentType` for automatic streaming framing. Avoid a conflicting `useBinaryFormat` setting.
+- `createTripleTransport` accepts explicit `application/json` and `application/proto` for unary calls. Omit `contentType` for automatic streaming framing. Avoid a conflicting `useBinaryFormat` setting.
 - `createGrpcWebTransport` accepts `application/grpc-web+proto` or `application/grpc-web+json`. Both use gRPC-Web framing, including the JSON variant. A call override must match its transport. Conflicts fail before Fetch. Successful response types are checked too.
-- For a custom unary IDL codec pass `codecs: [codec], contentType: codec.contentType` to `createDubboTransport` and omit `useBinaryFormat`. A browser `TripleCodec.serialize` returns a `Uint8Array` and `parse` reconstructs the declared message type. Custom calls use POST even with `useHttpGet`. The provider must enable the same `application/vnd.triple.<name>`. See [provider configuration](../../nodejs-sdk/content-type/).
+- For a custom unary IDL codec pass `codecs: [codec], contentType: codec.contentType` to `createTripleTransport` and omit `useBinaryFormat`. A browser `TripleCodec.serialize` returns a `Uint8Array` and `parse` reconstructs the declared message type. Custom calls use POST even with `useHttpGet`. The provider must enable the same `application/vnd.triple.<name>`. See [provider configuration](../../nodejs-sdk/content-type/).
 
 ## Deploy with a same-origin proxy
 

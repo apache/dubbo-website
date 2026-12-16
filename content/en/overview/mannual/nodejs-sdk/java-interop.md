@@ -15,7 +15,7 @@ Dubbo Java 3.3 and Node.js share [application-level discovery](../service-discov
 | Triple IDL | Share a `.proto` file and generate clients and descriptors. Triple carries Protobuf messages over HTTP/2. | Java ↔ Node.js, including unary and streaming RPCs. |
 | Triple Hessian2 | Java exports an interface. Node.js declares the Java method signatures and sends Triple Wrapper messages with Hessian2 arguments. | Node.js → Java for unary RPCs. |
 
-A Node.js provider exports Protobuf IDL services with `publish()`. Its optional [HTTP/1.1 JSON listener](../quick-start/#http-json) exposes the same IDL service using ProtoJSON. Dubbo Java can also expose a separate HTTP/1.1 `application/json` path for Java-interface calls. The Node.js Java-interface client selects it with `encoding: "http-json"`.
+A Node.js provider exports Protobuf IDL services with `publish()`. Its optional [HTTP/1.1 JSON listener](../quick-start/#http-json) exposes the same IDL service using ProtoJSON. Dubbo Java can also expose a separate HTTP/1.1 `application/json` path for Java-interface calls. The Node.js Java-interface client selects it with `contentType: "application/json"`.
 
 ## Share application-level discovery
 
@@ -37,7 +37,7 @@ Set `dubbo.application.service-discovery.migration=FORCE_APPLICATION` on Java co
 
 The Node.js publisher uses `application.metadataType: "local"` by default. For remote metadata, set `dubbo.application.metadata-type=remote` on the Java provider or `application.metadataType: "remote"` on the Node.js provider. Point Java's `dubbo.metadata-report.address` and Node.js's `metadataReport.registry` at the same metadata store, using a registry ID for the Node.js setting. The store holds the interface-to-application mappings and the remote metadata keyed by revision.
 
-For Nacos 3.2, Node.js can select HTTP v3 with `nacosApiVersion=v3`. Use the Java registry client's address format on the Java side. Both clients must be able to read the same instance and metadata records. With TLS, configure trust for local metadata reads via `connection.tls`. A Reference can override the TLS settings for its RPC connections. [TLS for discovered services](https://github.com/apache/dubbo-js/blob/dubbo3/packages/dubbo-node/README.md#tls-for-discovered-services)
+For Nacos 3.2, Node.js can select HTTP v3 with `apiVersion: "v3"`. Use the Java registry client's address format on the Java side. Both clients must be able to read the same instance and metadata records. With TLS, configure trust for local metadata reads via `connection.tls`. A Reference can override the TLS settings for its RPC connections. [TLS for discovered services](https://github.com/apache/dubbo-js/blob/dubbo3/packages/dubbo-node/README.md#tls-for-discovered-services)
 
 ## Triple IDL with Protobuf
 
@@ -45,16 +45,17 @@ Generate Java bindings and the Node.js service descriptor from the same Proto fi
 
 ```ts
 import { createDubbo } from "@apachedubbo/dubbo-node";
+import { zookeeper } from "@apachedubbo/dubbo-node/zookeeper";
 import { ExampleService } from "./gen/example_dubbo.js";
 
 const app = createDubbo({
-  application: { name: "java-idl-consumer" },
-  registry: { main: { address: "zookeeper://127.0.0.1:2181" } },
+  name: "java-idl-consumer",
+  registry: zookeeper("127.0.0.1:2181"),
 });
 const client = app.reference(ExampleService, {
   group: "dubbo",
   version: "1.0.0",
-  check: true,
+  startup: { mode: "check", timeoutMs: 5000 },
 });
 try {
   await app.start();
@@ -66,7 +67,7 @@ try {
 
 In the reverse direction, run the [Node.js provider with a registry](../service-discovery/). In Java, create a `ReferenceConfig` for the generated service interface, set `protocol` to `tri`, and use the Node.js provider's group and version (`dubbo` and `1.0.0` in the example). Add the reference and registry to `DubboBootstrap` and start it. Use the generated stub obtained from `reference.get()` to call the service. The regression suite below exercises discovery and calls in both directions with real Java processes. [Java consumer implementation in the interoperability suite](https://github.com/apache/dubbo-js/blob/dubbo3/packages/dubbo-node-test/java/src/main/java/org/apache/dubbo/js/interop/DiscoveryMain.java)
 
-For direct calls, put `url: "http://127.0.0.1:50051"` on the Node.js reference. Use `http://` for cleartext HTTP/2 and `https://` for TLS. A Node.js client managing its own transport can also use `createTripleTransport()` with `createPromiseClient()`. [Triple transport reference](https://github.com/apache/dubbo-js/blob/dubbo3/packages/dubbo-node/README.md#call-dubbo-java-33-with-protobuf)
+For direct calls, put `target: { url: "http://127.0.0.1:50051" }` on the Node.js reference. Use `http://` for cleartext HTTP/2 and `https://` for TLS. A Node.js client managing its own transport can also use `createTripleTransport()` with `createClient()`. [Triple transport reference](https://github.com/apache/dubbo-js/blob/dubbo3/packages/dubbo-node/README.md#call-dubbo-java-33-with-protobuf)
 
 ### Discovery interface and request path
 
@@ -81,21 +82,21 @@ const scope = {
 const client = consumer.reference(WireInterop, scope);
 provider.publish(WireInterop, implementation, {
   ...scope,
-  useJavaPackageAsPath: true,
+  java: { usePackageAsPath: true },
 });
 ```
 
-The default provider path is the IDL name. Set `useJavaPackageAsPath: true` to use `interfaceName` instead. A service's `path` overrides either default. The protocol's `contextPath` prefixes business routes. With prefix `edge` and path `orders`, use `tri://127.0.0.1:50051/edge/orders` for direct calls. The client appends the method. A reference can override the full service path with `path`.
+The default provider path is the IDL name. Set `java: { usePackageAsPath: true }` to use `interfaceName` instead. A service's `path` overrides either default. The protocol's `contextPath` prefixes business routes. With prefix `edge` and path `orders`, use `tri://127.0.0.1:50051/edge/orders` for direct calls. The client appends the method. A reference can override the full service path with `path`.
 
-Dubbo Java 3.3.0 and 3.3.7 index advertised paths and look up interfaces in application-level discovery. If they differ, Java consumers may see no providers. To keep a custom path and support these consumers, set `javaDiscoveryAlias: true` on the service. This also exposes and advertises the unprefixed interface route. Both routes share the same group, version, token and execution limits. Check ingress rules for both routes before enabling this option.
+Dubbo Java 3.3.0 and 3.3.7 index advertised paths and look up interfaces in application-level discovery. If they differ, Java consumers may see no providers. To keep a custom path and support these consumers, set `java: { discoveryAlias: true }` on the service. This also exposes and advertises the unprefixed interface route. Both routes share the same group, version, token and execution limits. Check ingress rules for both routes before enabling this option.
 
 ## Triple Wrapper with Hessian2
 
 For a discovered Java interface such as `demo.Orders` with advertised path `edge/billing`, Wrapper uses `edge/billing` and HTTP JSON uses `edge/billing/demo.Orders`. For a single-segment alias such as `billing`, Wrapper uses the interface name on these Java releases. Direct `tri://` paths are literal. Set an explicit path for a custom REST mapping. The SDK never replays a request to guess a path.
 
-On the Java provider, export the Java interface through Triple and set `dubbo.protocol.serialization=hessian2` on that protocol. On Node.js, describe each unary RPC with `defineJavaInterface()` and `javaUnary()`. Use Java runtime type names for `parameterTypes` and `returnType`. For an overloaded Java method, give each signature a distinct JavaScript method name. The wrapper carries the declared Java types and serializer to the provider.
+On the Java provider, export the Java interface through Triple and set `dubbo.protocol.serialization=hessian2` on that protocol. On Node.js, describe each unary RPC with `defineJavaInterface()` and `java.method()`. Schemas in `args` and `returns` supply both runtime Java signatures and JS types. For an overloaded Java method, give each signature a distinct JavaScript method name. The wrapper carries the declared Java types and serializer to the provider.
 
-Dubbo Java 3.3 can use `application/grpc+proto` on both the IDL and Wrapper paths. The client chooses the message format through the service descriptor or `encoding: "wrapper"`.
+Dubbo Java 3.3 can use `application/grpc+proto` on both the IDL and Wrapper paths. The client chooses the message format through the service descriptor or `defineJavaInterface()`.
 
 Build the workspace example as described in the [Quick Start](../quick-start/). Start the Java 3.3.7 example provider with JDK 17 or later and Maven. Set the same ZooKeeper URL on the Java provider and Node.js consumer to exercise application-level discovery.
 
@@ -112,43 +113,27 @@ DUBBO_REGISTRY_URL='zookeeper://127.0.0.1:2181' \
 The Node.js client declares `greet(String)` and creates the managed reference as follows.
 
 ```ts
-import { createDubbo, defineJavaInterface, javaUnary } from "@apachedubbo/dubbo-node";
+import { createDubbo } from "@apachedubbo/dubbo-node";
+import { defineJavaInterface, java } from "@apachedubbo/dubbo-node/java";
+import { zookeeper } from "@apachedubbo/dubbo-node/zookeeper";
 
+const Profile = java.object("org.apache.dubbo.example.Profile", {
+  id: java.long(), tags: java.list(java.string()),
+});
 const GreetingService = defineJavaInterface("org.apache.dubbo.example.GreetingService", {
-  greet: javaUnary<[name: string], string>({
-    method: "greet",
-    parameterTypes: ["java.lang.String"],
-    returnType: "java.lang.String",
-  }),
-  findProfile: javaUnary<[id: bigint], { id: bigint; tags: string[] }>({
-    method: "findProfile",
-    parameterTypes: ["long"],
-    returnType: "org.apache.dubbo.example.Profile",
-    returnSchema: {
-      kind: "object",
-      className: "org.apache.dubbo.example.Profile",
-      fields: {
-        id: "long",
-        tags: { kind: "list", element: "java.lang.String" },
-      },
-    },
-  }),
+  greet: java.method({ args: [java.string()], returns: java.string() }),
+  findProfile: java.method({ args: [java.long()], returns: Profile }),
 });
-
-const app = createDubbo({
-  application: { name: "java-example-consumer" },
-  registry: { main: { address: "zookeeper://127.0.0.1:2181" } },
-});
-const client = app.referenceJava(GreetingService, {
-  group: "dubbo",
-  version: "1.0.0",
-  encoding: "wrapper",
-  check: true,
+const app = createDubbo({ name: "java-consumer", registry: zookeeper("127.0.0.1:2181") });
+const client = app.reference(GreetingService, {
+  group: "dubbo", version: "1.0.0",
+  transport: { hessian: { maxDepth: 32, maxReferences: 2048 } },
+  startup: { mode: "check", timeoutMs: 5000 },
 });
 try {
   await app.start();
-  console.log(await client.greet("Ada", { timeoutMs: 1500 }));
-  const profile = await client.findProfile(9007199254740993n, { timeoutMs: 1500 });
+  console.log(await client.greet("Ada", { timeoutMs: 1000 }));
+  const profile = await client.findProfile(9007199254740993n);
   console.log(profile.id, profile.tags);
 } finally {
   await app.close();
@@ -160,15 +145,15 @@ The example returns `Hello, Ada` and also invokes `findProfile(long)` with `9007
 | Java data | Node.js representation with Hessian2 |
 | --- | --- |
 | `long` | Use `bigint` to retain all 64 bits. |
-| Nested DTO | Use an object schema with the concrete Java `className` and `fields` where the runtime signature alone cannot identify field types. |
-| Generic `List`, `Set`, or `Map` | Keep erased class names such as `java.util.Map` in the method signature. Use `parameterSchemas` and `returnSchema` for element, key, and value types. Supply native `Map` and `Set` where appropriate. |
+| Nested DTO | Use `java.object` with each concrete Java class name and its field schemas |
+| Generic collections | Use `java.list`, `java.set` and `java.map` for element, key and value schemas. Pass arrays, sets and maps |
 | Shared objects or cyclic graphs | Wrapper preserves identity within each argument or reply. |
 
 [Hessian2 value schema reference](https://github.com/apache/dubbo-js/blob/dubbo3/packages/dubbo-node/README.md#hessian2-value-schemas)
 
 ### Bound Hessian2 replies
 
-On a Wrapper reference or direct Java interface client, set `hessian: { maxDepth: 32, maxCollectionSize: 1024, maxReferences: 2048 }` to bound nested values, each list, map or class definition and the object, class and type tables. Defaults are 64, 65536 and 65536. Keep `readMaxBytes` as the outer wire limit. To restrict typed values, set `allowedTypes` to the exact wire names of all DTOs, typed containers and exceptions the client accepts. An empty array rejects named types. Omitting it leaves names unrestricted.
+On a managed Wrapper reference set `transport.hessian`. For `createJavaTransport` set `hessian`. Use `{ maxDepth: 32, maxCollectionSize: 1024, maxReferences: 2048 }` to bound nested values, each list, map or class definition and the object, class and type tables. Defaults are 64, 65536 and 65536. Keep `readMaxBytes` as the outer wire limit. To restrict typed values, set `allowedTypes` to the exact wire names of all DTOs, typed containers and exceptions the client accepts. An empty array rejects named types. Omitting it leaves names unrestricted.
 
 A budget violation returns `ResourceExhausted`, a rejected type returns `PermissionDenied`, and a malformed reply returns `DataLoss`. The checks apply before schema conversion. They do not change HTTP JSON. A Java exception sent as a failure remains distinct from an exception returned as a value.
 
@@ -182,3 +167,6 @@ pnpm --filter @apachedubbo/dubbo-node-test test:interop
 ```
 
 [Java interoperability test instructions](https://github.com/apache/dubbo-js/tree/dubbo3/packages/dubbo-node-test#dubbo-java-interoperability)
+
+
+Give overloaded methods distinct local names, for example `byId: java.method({ name: "find", args: [java.long()], returns: Profile })`. Configure `methods.byId` locally and use `find` in Java properties. Use Wrapper for overloads and cycles. JSON map keys must be strings. Use `java.lazy` for recursive DTOs and `bigint` for lossless long values.
