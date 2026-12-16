@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>框架集成 on Apache Dubbo</title><link>https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/integrations/</link><description>Recent content in 框架集成 on Apache Dubbo</description><generator>Hugo</generator><language>zh-cn</language><atom:link href="https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/integrations/index.xml" rel="self" type="application/rss+xml"/><item><title>Web 框架</title><link>https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/integrations/web-frameworks/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/integrations/web-frameworks/</guid><description>&lt;p&gt;Web 框架擅长通过 HTTP 为浏览器和 App 提供接口，而它们需要的数据往往来自后端的多个服务。两者可以分工：Web 框架负责 HTTP 接口和登录；Dubbo 负责对服务的调用，包括服务发现、负载均衡、超时和重试：&lt;/p&gt;
+&lt;p&gt;&lt;img src="https://cn.dubbo.apache.org/imgs/python/zh-cn/fastapi.svg" alt="浏览器通过 HTTP 访问 Web 应用，应用内的 Dubbo 消费者调用用户服务和推荐服务。"&gt;&lt;/p&gt;
+&lt;p&gt;Python 的异步 Web 框架大多遵循 &lt;a href="https://asgi.readthedocs.io/"&gt;ASGI&lt;/a&gt;，它是框架与运行框架的服务器（例如 Uvicorn）之间的标准接口。ASGI 也规定了启动和停止的过程，称为 lifespan。因此，Dubbo 与这些框架的连接点都相同：&lt;/p&gt;
+&lt;table&gt;
+ &lt;thead&gt;
+ &lt;tr&gt;
+ &lt;th&gt;Web 框架中的位置&lt;/th&gt;
+ &lt;th&gt;用来&lt;/th&gt;
+ &lt;/tr&gt;
+ &lt;/thead&gt;
+ &lt;tbody&gt;
+ &lt;tr&gt;
+ &lt;td&gt;&lt;a href="https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/integrations/web-frameworks/#call"&gt;lifespan&lt;/a&gt;&lt;/td&gt;
+ &lt;td&gt;启动和停止 Dubbo&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;接口&lt;/td&gt;
+ &lt;td&gt;&lt;a href="https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/integrations/web-frameworks/#call"&gt;调用服务&lt;/a&gt;&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;&lt;a href="https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/integrations/web-frameworks/#identity"&gt;中间件&lt;/a&gt;&lt;/td&gt;
+ &lt;td&gt;把登录用户和追踪 ID 告诉服务&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;&lt;a href="https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/integrations/web-frameworks/#errors"&gt;异常处理器&lt;/a&gt;&lt;/td&gt;
+ &lt;td&gt;把失败的调用转换为 HTTP 响应&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;下面以 FastAPI 为例，其他框架参见&lt;a href="https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/integrations/web-frameworks/#others"&gt;其他 Web 框架&lt;/a&gt;。&lt;/p&gt;
+&lt;h2 id="call"&gt;在接口中调用服务&lt;/h2&gt;
+&lt;p&gt;在 lifespan 中运行 Dubbo，然后在接口中调用服务：&lt;/p&gt;
+&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-python" data-lang="python"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#719e07"&gt;from&lt;/span&gt; collections.abc &lt;span style="color:#719e07"&gt;import&lt;/span&gt; AsyncIterator
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#719e07"&gt;from&lt;/span&gt; contextlib &lt;span style="color:#719e07"&gt;import&lt;/span&gt; asynccontextmanager
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#719e07"&gt;from&lt;/span&gt; dubbo &lt;span style="color:#719e07"&gt;import&lt;/span&gt; Dubbo
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#719e07"&gt;from&lt;/span&gt; dubbo.config &lt;span style="color:#719e07"&gt;import&lt;/span&gt; ApplicationConfig
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#719e07"&gt;from&lt;/span&gt; fastapi &lt;span style="color:#719e07"&gt;import&lt;/span&gt; FastAPI
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#719e07"&gt;from&lt;/span&gt; shop &lt;span style="color:#719e07"&gt;import&lt;/span&gt; REGISTRIES, User, Users
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#586e75"&gt;# 只创建一次，由所有请求共用&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;dubbo_app &lt;span style="color:#719e07"&gt;=&lt;/span&gt; Dubbo(application&lt;span style="color:#719e07"&gt;=&lt;/span&gt;ApplicationConfig(name&lt;span style="color:#719e07"&gt;=&lt;/span&gt;&lt;span style="color:#2aa198"&gt;&amp;#34;shop-gateway&amp;#34;&lt;/span&gt;), registries&lt;span style="color:#719e07"&gt;=&lt;/span&gt;REGISTRIES)
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;users &lt;span style="color:#719e07"&gt;=&lt;/span&gt; dubbo_app&lt;span style="color:#719e07"&gt;.&lt;/span&gt;refer(Users)
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#586e75"&gt;# FastAPI 在服务器启动和停止时执行这里&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#268bd2"&gt;@asynccontextmanager&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#719e07"&gt;async&lt;/span&gt; &lt;span style="color:#719e07"&gt;def&lt;/span&gt; &lt;span style="color:#268bd2"&gt;lifespan&lt;/span&gt;(app: FastAPI) &lt;span style="color:#719e07"&gt;-&amp;gt;&lt;/span&gt; AsyncIterator[&lt;span style="color:#cb4b16"&gt;None&lt;/span&gt;]:
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#586e75"&gt;# Dubbo 在第一个请求之前启动，在最后一个请求之后停止&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#719e07"&gt;async&lt;/span&gt; &lt;span style="color:#719e07"&gt;with&lt;/span&gt; dubbo_app:
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#719e07"&gt;yield&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;app &lt;span style="color:#719e07"&gt;=&lt;/span&gt; FastAPI(lifespan&lt;span style="color:#719e07"&gt;=&lt;/span&gt;lifespan)
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#268bd2"&gt;@app.get&lt;/span&gt;(&lt;span style="color:#2aa198"&gt;&amp;#34;/users/&lt;/span&gt;&lt;span style="color:#2aa198"&gt;{user_id}&lt;/span&gt;&lt;span style="color:#2aa198"&gt;&amp;#34;&lt;/span&gt;)
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#719e07"&gt;async&lt;/span&gt; &lt;span style="color:#719e07"&gt;def&lt;/span&gt; &lt;span style="color:#268bd2"&gt;get_user&lt;/span&gt;(user_id: &lt;span style="color:#b58900"&gt;int&lt;/span&gt;) &lt;span style="color:#719e07"&gt;-&amp;gt;&lt;/span&gt; User:
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#586e75"&gt;# 普通的 Dubbo 调用&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#719e07"&gt;return&lt;/span&gt; &lt;span style="color:#719e07"&gt;await&lt;/span&gt; users&lt;span style="color:#719e07"&gt;.&lt;/span&gt;get_user(user_id)
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;&lt;code&gt;Dubbo&lt;/code&gt; 对象属于整个进程，而不属于某个请求。启动它需要连接注册中心和提供者，花费的时间远远超过一次调用。启动之后，所有请求共用它的连接，并且可以同时发起调用。&lt;/p&gt;</description></item><item><title>AI 智能体</title><link>https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/integrations/ai-agents/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/integrations/ai-agents/</guid><description>&lt;p&gt;查询库存、下订单、发起采购，通常都由现有的服务完成。要让智能体使用它们，常见的做法是在服务前面再开发一层 OpenAPI 接口、MCP server 或 CLI。这一层需要单独开发和部署，并随服务一起修改。&lt;/p&gt;
+&lt;p&gt;如果服务使用 Dubbo，智能体所在的应用可以作为消费者直接调用它们：&lt;/p&gt;
+&lt;p&gt;&lt;img src="https://cn.dubbo.apache.org/imgs/python/zh-cn/agent-tools.svg" alt="通常，需要在现有服务之前为智能体开发 OpenAPI 接口、MCP server 或 CLI。使用 Dubbo 时，智能体与 Web 应用、其他服务一样是消费者，服务发现、负载均衡、超时与重试、限流、访问控制、日志与追踪同样作用于它的调用。"&gt;&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;服务的方法就是智能体的工具&lt;/strong&gt;，方法的 docstring 就是工具说明。服务可以用 Java、Go 或 Python 编写。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;服务发现、负载均衡、限流和访问控制对智能体的调用同样有效&lt;/strong&gt;，与其他调用方没有区别。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;下面以 Pydantic AI 为例，同样的服务也可以用于&lt;a href="https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/integrations/ai-agents/#other-agents"&gt;其他智能体框架&lt;/a&gt;。&lt;/p&gt;
+&lt;h2 id="tools"&gt;服务方法即工具&lt;/h2&gt;
+&lt;p&gt;智能体让大语言模型自行决定调用哪些函数，这些函数就是它的工具。模型要选对工具并正确调用，需要了解工具的一些信息，而 Dubbo 的服务定义已经全部包含：&lt;/p&gt;
+&lt;table&gt;
+ &lt;thead&gt;
+ &lt;tr&gt;
+ &lt;th&gt;工具需要&lt;/th&gt;
+ &lt;th&gt;服务定义中对应的内容&lt;/th&gt;
+ &lt;/tr&gt;
+ &lt;/thead&gt;
+ &lt;tbody&gt;
+ &lt;tr&gt;
+ &lt;td&gt;名称&lt;/td&gt;
+ &lt;td&gt;方法名 &lt;code&gt;low_stock&lt;/code&gt;&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;参数及其类型&lt;/td&gt;
+ &lt;td&gt;方法签名 &lt;code&gt;warehouse: str&lt;/code&gt;&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;工具说明&lt;/td&gt;
+ &lt;td&gt;方法的 docstring&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;每个参数的说明&lt;/td&gt;
+ &lt;td&gt;docstring 中的 &lt;code&gt;Args:&lt;/code&gt;&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;因此，服务定义同时就是工具的定义，只要把 docstring 写得让模型能够理解：&lt;/p&gt;
+&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-python" data-lang="python"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#268bd2"&gt;@dubbo.service&lt;/span&gt;(&lt;span style="color:#2aa198"&gt;&amp;#34;org.apache.dubbo.samples.supply.Inventory&amp;#34;&lt;/span&gt;)
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#719e07"&gt;class&lt;/span&gt; &lt;span style="color:#268bd2"&gt;Inventory&lt;/span&gt;(typing&lt;span style="color:#719e07"&gt;.&lt;/span&gt;Protocol):
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#586e75"&gt;# 模型根据这段 docstring 判断何时使用、如何使用这个工具&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#719e07"&gt;async&lt;/span&gt; &lt;span style="color:#719e07"&gt;def&lt;/span&gt; &lt;span style="color:#268bd2"&gt;low_stock&lt;/span&gt;(&lt;span style="color:#268bd2"&gt;self&lt;/span&gt;, warehouse: &lt;span style="color:#b58900"&gt;str&lt;/span&gt;) &lt;span style="color:#719e07"&gt;-&amp;gt;&lt;/span&gt; &lt;span style="color:#b58900"&gt;list&lt;/span&gt;[Stock]:
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#2aa198"&gt;&amp;#34;&amp;#34;&amp;#34;Return the SKUs of a warehouse whose stock is running low.
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#2aa198"&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#2aa198"&gt; Args:
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#2aa198"&gt; warehouse: Code of the warehouse, such as EAST.
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#2aa198"&gt; &amp;#34;&amp;#34;&amp;#34;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#719e07"&gt;...&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;然后把方法传给智能体：&lt;/p&gt;</description></item></channel></rss>

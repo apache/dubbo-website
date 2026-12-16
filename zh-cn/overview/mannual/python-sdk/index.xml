@@ -1,299 +1,166 @@
-<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Python SDK 手册 on Apache Dubbo</title><link>https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/</link><description>Recent content in Python SDK 手册 on Apache Dubbo</description><generator>Hugo</generator><language>zh-cn</language><atom:link href="https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/index.xml" rel="self" type="application/rss+xml"/><item><title>用 Python 发布和调用第一个服务</title><link>https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/quick-start/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/quick-start/</guid><description>&lt;p&gt;用两个 Python 进程在本机调用 &lt;code&gt;example.Greeter&lt;/code&gt;。本例用 Dubbo 协议和内置的 Hessian 2，直接连接提供者，无需注册中心。&lt;/p&gt;
-&lt;h2 id="安装"&gt;安装&lt;/h2&gt;
-&lt;p&gt;本手册对应 &lt;a href="https://github.com/apache/dubbo-python/tree/main"&gt;dubbo-python main&lt;/a&gt; 的新版 Beta API，要求 Python 3.11 或更高版本。使用以下源码安装方式可获得本手册使用的配置和 Triple 功能。若从 PyPI 安装 &lt;code&gt;apache-dubbo&lt;/code&gt;，请先核对版本是否包含这些 API。&lt;/p&gt;
-&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-sh" data-lang="sh"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;git clone --branch main https://github.com/apache/dubbo-python.git
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#b58900"&gt;cd&lt;/span&gt; dubbo-python
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;python3 -m venv .venv
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;. .venv/bin/activate
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;python -m pip install .
-&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;h2 id="定义服务"&gt;定义服务&lt;/h2&gt;
-&lt;p&gt;在同一目录保存以下三个文件。&lt;code&gt;greeter.py&lt;/code&gt; 是双方共享的契约。装饰器中的全限定名标识远端接口，类型标注描述参数和返回值。&lt;/p&gt;
-&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-python" data-lang="python"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#719e07"&gt;import&lt;/span&gt; typing
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#719e07"&gt;import&lt;/span&gt; dubbo
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#268bd2"&gt;@dubbo.service&lt;/span&gt;(&lt;span style="color:#2aa198"&gt;&amp;#34;example.Greeter&amp;#34;&lt;/span&gt;)
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#719e07"&gt;class&lt;/span&gt; &lt;span style="color:#268bd2"&gt;Greeter&lt;/span&gt;(typing&lt;span style="color:#719e07"&gt;.&lt;/span&gt;Protocol):
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#719e07"&gt;async&lt;/span&gt; &lt;span style="color:#719e07"&gt;def&lt;/span&gt; &lt;span style="color:#268bd2"&gt;greet&lt;/span&gt;(&lt;span style="color:#268bd2"&gt;self&lt;/span&gt;, name: &lt;span style="color:#b58900"&gt;str&lt;/span&gt;) &lt;span style="color:#719e07"&gt;-&amp;gt;&lt;/span&gt; &lt;span style="color:#b58900"&gt;str&lt;/span&gt;: &lt;span style="color:#719e07"&gt;...&lt;/span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;h2 id="启动提供者"&gt;启动提供者&lt;/h2&gt;
-&lt;p&gt;在 &lt;code&gt;server.py&lt;/code&gt; 中注册实现。进入 &lt;code&gt;async with&lt;/code&gt; 时启动应用，按 Ctrl+C 退出时由应用关闭监听并清理资源。&lt;/p&gt;
-&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-python" data-lang="python"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#719e07"&gt;import&lt;/span&gt; asyncio
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#719e07"&gt;from&lt;/span&gt; dubbo &lt;span style="color:#719e07"&gt;import&lt;/span&gt; Dubbo
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#719e07"&gt;from&lt;/span&gt; dubbo.config &lt;span style="color:#719e07"&gt;import&lt;/span&gt; ApplicationConfig, ProtocolConfig
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#719e07"&gt;from&lt;/span&gt; greeter &lt;span style="color:#719e07"&gt;import&lt;/span&gt; Greeter
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#719e07"&gt;class&lt;/span&gt; &lt;span style="color:#268bd2"&gt;Hello&lt;/span&gt;(Greeter):
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#719e07"&gt;async&lt;/span&gt; &lt;span style="color:#719e07"&gt;def&lt;/span&gt; &lt;span style="color:#268bd2"&gt;greet&lt;/span&gt;(&lt;span style="color:#268bd2"&gt;self&lt;/span&gt;, name: &lt;span style="color:#b58900"&gt;str&lt;/span&gt;) &lt;span style="color:#719e07"&gt;-&amp;gt;&lt;/span&gt; &lt;span style="color:#b58900"&gt;str&lt;/span&gt;:
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#719e07"&gt;return&lt;/span&gt; &lt;span style="color:#2aa198"&gt;f&lt;/span&gt;&lt;span style="color:#2aa198"&gt;&amp;#34;Hello, &lt;/span&gt;&lt;span style="color:#2aa198"&gt;{&lt;/span&gt;name&lt;span style="color:#2aa198"&gt;}&lt;/span&gt;&lt;span style="color:#2aa198"&gt;!&amp;#34;&lt;/span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#719e07"&gt;async&lt;/span&gt; &lt;span style="color:#719e07"&gt;def&lt;/span&gt; &lt;span style="color:#268bd2"&gt;main&lt;/span&gt;():
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; app &lt;span style="color:#719e07"&gt;=&lt;/span&gt; Dubbo(
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; application&lt;span style="color:#719e07"&gt;=&lt;/span&gt;ApplicationConfig(name&lt;span style="color:#719e07"&gt;=&lt;/span&gt;&lt;span style="color:#2aa198"&gt;&amp;#34;greeter-provider&amp;#34;&lt;/span&gt;),
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; protocols&lt;span style="color:#719e07"&gt;=&lt;/span&gt;{&lt;span style="color:#2aa198"&gt;&amp;#34;dubbo&amp;#34;&lt;/span&gt;: ProtocolConfig(host&lt;span style="color:#719e07"&gt;=&lt;/span&gt;&lt;span style="color:#2aa198"&gt;&amp;#34;127.0.0.1&amp;#34;&lt;/span&gt;, port&lt;span style="color:#719e07"&gt;=&lt;/span&gt;&lt;span style="color:#2aa198"&gt;20880&lt;/span&gt;)},
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; )
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; app&lt;span style="color:#719e07"&gt;.&lt;/span&gt;export(Hello())
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#719e07"&gt;async&lt;/span&gt; &lt;span style="color:#719e07"&gt;with&lt;/span&gt; app:
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#719e07"&gt;await&lt;/span&gt; app&lt;span style="color:#719e07"&gt;.&lt;/span&gt;serve_forever()
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;asyncio&lt;span style="color:#719e07"&gt;.&lt;/span&gt;run(main())
-&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;执行 &lt;code&gt;python server.py&lt;/code&gt;，保持这个终端运行。这里只监听本机回环地址。&lt;/p&gt;</description></item><item><title>选择 Triple 消息格式和自定义编码</title><link>https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/custom-serialization/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/custom-serialization/</guid><description>&lt;p&gt;按&lt;a href="../quick-start/"&gt;快速开始&lt;/a&gt;安装 &lt;code&gt;main&lt;/code&gt; 分支。下面的文件同时运行提供者和消费者，通过本机随机端口调用两次 &lt;code&gt;getOrder&lt;/code&gt;。第一次使用 Hessian2 Wrapper，第二次临时切换为普通 HTTP JSON。执行 &lt;code&gt;python orders.py&lt;/code&gt; 应依次输出 &lt;code&gt;order 42&lt;/code&gt; 和 &lt;code&gt;order 43&lt;/code&gt;。&lt;/p&gt;
-&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-python" data-lang="python"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#719e07"&gt;import&lt;/span&gt; asyncio
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#719e07"&gt;import&lt;/span&gt; dubbo
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#719e07"&gt;from&lt;/span&gt; dubbo.config &lt;span style="color:#719e07"&gt;import&lt;/span&gt; (
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; ApplicationConfig, MethodConfig, ProtocolConfig, ReferenceConfig, ServiceConfig,
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;)
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#268bd2"&gt;@dubbo.service&lt;/span&gt;(&lt;span style="color:#2aa198"&gt;&amp;#34;example.Orders&amp;#34;&lt;/span&gt;)
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#719e07"&gt;class&lt;/span&gt; &lt;span style="color:#268bd2"&gt;Orders&lt;/span&gt;:
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;@dubbo.method&lt;/span&gt;(&lt;span style="color:#2aa198"&gt;&amp;#34;getOrder&amp;#34;&lt;/span&gt;)
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#719e07"&gt;async&lt;/span&gt; &lt;span style="color:#719e07"&gt;def&lt;/span&gt; &lt;span style="color:#268bd2"&gt;get_order&lt;/span&gt;(&lt;span style="color:#268bd2"&gt;self&lt;/span&gt;, number: &lt;span style="color:#b58900"&gt;str&lt;/span&gt;) &lt;span style="color:#719e07"&gt;-&amp;gt;&lt;/span&gt; &lt;span style="color:#b58900"&gt;str&lt;/span&gt;:
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#719e07"&gt;return&lt;/span&gt; &lt;span style="color:#2aa198"&gt;&amp;#34;order &amp;#34;&lt;/span&gt; &lt;span style="color:#719e07"&gt;+&lt;/span&gt; number
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#719e07"&gt;async&lt;/span&gt; &lt;span style="color:#719e07"&gt;def&lt;/span&gt; &lt;span style="color:#268bd2"&gt;main&lt;/span&gt;():
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; server &lt;span style="color:#719e07"&gt;=&lt;/span&gt; dubbo&lt;span style="color:#719e07"&gt;.&lt;/span&gt;Dubbo(
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; application&lt;span style="color:#719e07"&gt;=&lt;/span&gt;ApplicationConfig(name&lt;span style="color:#719e07"&gt;=&lt;/span&gt;&lt;span style="color:#2aa198"&gt;&amp;#34;orders&amp;#34;&lt;/span&gt;),
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; protocols&lt;span style="color:#719e07"&gt;=&lt;/span&gt;{&lt;span style="color:#2aa198"&gt;&amp;#34;tri&amp;#34;&lt;/span&gt;: ProtocolConfig(host&lt;span style="color:#719e07"&gt;=&lt;/span&gt;&lt;span style="color:#2aa198"&gt;&amp;#34;127.0.0.1&amp;#34;&lt;/span&gt;, port&lt;span style="color:#719e07"&gt;=&lt;/span&gt;&lt;span style="color:#2aa198"&gt;0&lt;/span&gt;)},
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; )
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; server&lt;span style="color:#719e07"&gt;.&lt;/span&gt;export(Orders(), config&lt;span style="color:#719e07"&gt;=&lt;/span&gt;ServiceConfig(
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; content_types&lt;span style="color:#719e07"&gt;=&lt;/span&gt;(&lt;span style="color:#2aa198"&gt;&amp;#34;application/grpc+proto&amp;#34;&lt;/span&gt;, &lt;span style="color:#2aa198"&gt;&amp;#34;application/triple+wrapper&amp;#34;&lt;/span&gt;, &lt;span style="color:#2aa198"&gt;&amp;#34;application/json&amp;#34;&lt;/span&gt;),
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; ))
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#719e07"&gt;async&lt;/span&gt; &lt;span style="color:#719e07"&gt;with&lt;/span&gt; server:
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; address &lt;span style="color:#719e07"&gt;=&lt;/span&gt; &lt;span style="color:#b58900"&gt;next&lt;/span&gt;(u &lt;span style="color:#719e07"&gt;for&lt;/span&gt; u &lt;span style="color:#719e07"&gt;in&lt;/span&gt; server&lt;span style="color:#719e07"&gt;.&lt;/span&gt;exported_urls &lt;span style="color:#719e07"&gt;if&lt;/span&gt; u&lt;span style="color:#719e07"&gt;.&lt;/span&gt;protocol &lt;span style="color:#719e07"&gt;==&lt;/span&gt; &lt;span style="color:#2aa198"&gt;&amp;#34;tri&amp;#34;&lt;/span&gt;)
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; client &lt;span style="color:#719e07"&gt;=&lt;/span&gt; dubbo&lt;span style="color:#719e07"&gt;.&lt;/span&gt;Dubbo(application&lt;span style="color:#719e07"&gt;=&lt;/span&gt;ApplicationConfig(name&lt;span style="color:#719e07"&gt;=&lt;/span&gt;&lt;span style="color:#2aa198"&gt;&amp;#34;checkout&amp;#34;&lt;/span&gt;))
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; orders &lt;span style="color:#719e07"&gt;=&lt;/span&gt; client&lt;span style="color:#719e07"&gt;.&lt;/span&gt;refer(Orders, url&lt;span style="color:#719e07"&gt;=&lt;/span&gt;&lt;span style="color:#b58900"&gt;str&lt;/span&gt;(address), config&lt;span style="color:#719e07"&gt;=&lt;/span&gt;ReferenceConfig(
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; content_type&lt;span style="color:#719e07"&gt;=&lt;/span&gt;&lt;span style="color:#2aa198"&gt;&amp;#34;application/triple+wrapper&amp;#34;&lt;/span&gt;,
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; methods&lt;span style="color:#719e07"&gt;=&lt;/span&gt;{&lt;span style="color:#2aa198"&gt;&amp;#34;getOrder&amp;#34;&lt;/span&gt;: MethodConfig(timeout&lt;span style="color:#719e07"&gt;=&lt;/span&gt;&lt;span style="color:#2aa198"&gt;0.25&lt;/span&gt;, retries&lt;span style="color:#719e07"&gt;=&lt;/span&gt;&lt;span style="color:#2aa198"&gt;0&lt;/span&gt;)},
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; ))
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#719e07"&gt;async&lt;/span&gt; &lt;span style="color:#719e07"&gt;with&lt;/span&gt; client:
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#b58900"&gt;print&lt;/span&gt;(&lt;span style="color:#719e07"&gt;await&lt;/span&gt; orders&lt;span style="color:#719e07"&gt;.&lt;/span&gt;get_order(&lt;span style="color:#2aa198"&gt;&amp;#34;42&amp;#34;&lt;/span&gt;))
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#719e07"&gt;with&lt;/span&gt; dubbo&lt;span style="color:#719e07"&gt;.&lt;/span&gt;outgoing(content_type&lt;span style="color:#719e07"&gt;=&lt;/span&gt;&lt;span style="color:#2aa198"&gt;&amp;#34;application/json&amp;#34;&lt;/span&gt;):
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#b58900"&gt;print&lt;/span&gt;(&lt;span style="color:#719e07"&gt;await&lt;/span&gt; orders&lt;span style="color:#719e07"&gt;.&lt;/span&gt;get_order(&lt;span style="color:#2aa198"&gt;&amp;#34;43&amp;#34;&lt;/span&gt;))
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;asyncio&lt;span style="color:#719e07"&gt;.&lt;/span&gt;run(main())
-&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;h2 id="根据契约选格式"&gt;根据契约选格式&lt;/h2&gt;
-&lt;table&gt;
- &lt;thead&gt;
- &lt;tr&gt;
- &lt;th&gt;Content-Type&lt;/th&gt;
- &lt;th&gt;消息格式&lt;/th&gt;
- &lt;th&gt;适用契约&lt;/th&gt;
- &lt;/tr&gt;
- &lt;/thead&gt;
- &lt;tbody&gt;
- &lt;tr&gt;
- &lt;td&gt;&lt;code&gt;application/grpc&lt;/code&gt;、&lt;code&gt;application/grpc+proto&lt;/code&gt;&lt;/td&gt;
- &lt;td&gt;gRPC 二进制帧&lt;/td&gt;
- &lt;td&gt;IDL 直接编码 Protobuf 消息，Java 接口沿用 Wrapper。仅凭请求头无法区分&lt;/td&gt;
- &lt;/tr&gt;
- &lt;tr&gt;
- &lt;td&gt;&lt;code&gt;application/grpc+json&lt;/code&gt;&lt;/td&gt;
- &lt;td&gt;gRPC 帧内的 JSON&lt;/td&gt;
- &lt;td&gt;IDL 的 ProtoJSON，或签名无歧义的 Java 一元方法&lt;/td&gt;
- &lt;/tr&gt;
- &lt;tr&gt;
- &lt;td&gt;&lt;code&gt;application/json&lt;/code&gt;&lt;/td&gt;
- &lt;td&gt;HTTP 一元 POST&lt;/td&gt;
- &lt;td&gt;IDL 的 ProtoJSON 或 Java 参数的 JSON 映射&lt;/td&gt;
- &lt;/tr&gt;
- &lt;tr&gt;
- &lt;td&gt;&lt;code&gt;application/proto&lt;/code&gt;&lt;/td&gt;
- &lt;td&gt;HTTP 一元 POST&lt;/td&gt;
- &lt;td&gt;IDL 的裸 Protobuf 消息&lt;/td&gt;
- &lt;/tr&gt;
- &lt;tr&gt;
- &lt;td&gt;&lt;code&gt;application/triple+wrapper&lt;/code&gt;&lt;/td&gt;
- &lt;td&gt;带参数类型和序列化标识的 Wrapper&lt;/td&gt;
- &lt;td&gt;Java 一元接口。两端需支持包内的序列化方式&lt;/td&gt;
- &lt;/tr&gt;
- &lt;tr&gt;
- &lt;td&gt;&lt;code&gt;application/triple+hessian2&lt;/code&gt;&lt;/td&gt;
- &lt;td&gt;使用 Hessian2 的 Wrapper，不带媒体参数&lt;/td&gt;
- &lt;td&gt;Java 一元接口。需要独立声明此类型&lt;/td&gt;
- &lt;/tr&gt;
- &lt;tr&gt;
- &lt;td&gt;&lt;code&gt;application/vnd.triple.&amp;lt;name&amp;gt;&lt;/code&gt;&lt;/td&gt;
- &lt;td&gt;自定义 HTTP 一元 POST&lt;/td&gt;
- &lt;td&gt;IDL，两端安装匹配的编解码器&lt;/td&gt;
- &lt;/tr&gt;
- &lt;/tbody&gt;
-&lt;/table&gt;
-&lt;p&gt;Java JSON 按参数数量映射，零个传 &lt;code&gt;[]&lt;/code&gt;，一个传值本身，多个传有序数组，void 返回 &lt;code&gt;null&lt;/code&gt;。重载方法使用 Wrapper 传递精确参数类型。Python 的显式 Wrapper 使用 Hessian2，接受历史标识 &lt;code&gt;hessian4&lt;/code&gt;。Java 原生客户端发送裸 HTTP 时要求一元 Protobuf 方法。&lt;/p&gt;</description></item><item><title>生成 Protobuf 契约并调用 Triple 流</title><link>https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/streaming/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/streaming/</guid><description>&lt;p&gt;从&lt;a href="../quick-start/"&gt;快速开始&lt;/a&gt;的仓库根目录运行。先在当前终端激活虚拟环境，让 &lt;code&gt;protoc&lt;/code&gt; 找到 &lt;code&gt;protoc-gen-python-dubbo&lt;/code&gt;。示例附带生成文件，只有修改 IDL 后才需要重新生成。&lt;/p&gt;
-&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-sh" data-lang="sh"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;python -m pip install &lt;span style="color:#2aa198"&gt;&amp;#39;.[protoc]&amp;#39;&lt;/span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#b58900"&gt;cd&lt;/span&gt; samples/basics/03_streaming
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;python -m grpc_tools.protoc -I. --python_out&lt;span style="color:#719e07"&gt;=&lt;/span&gt;. --pyi_out&lt;span style="color:#719e07"&gt;=&lt;/span&gt;. --python-dubbo_out&lt;span style="color:#719e07"&gt;=&lt;/span&gt;. greeter.proto
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;python server.py
-&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;&lt;code&gt;greeter_pb2.py&lt;/code&gt; 提供消息，&lt;code&gt;greeter_dubbo.py&lt;/code&gt; 提供客户端契约 &lt;code&gt;StreamGreeter&lt;/code&gt; 和服务端基类 &lt;code&gt;StreamGreeterServicer&lt;/code&gt;。在另一个终端进入相同目录并执行 &lt;code&gt;python client.py&lt;/code&gt;。如果只需要一元方法，使用 &lt;a href="https://github.com/apache/dubbo-python/tree/main/samples/basics/02_protobuf"&gt;02_protobuf&lt;/a&gt;，调用方式为 &lt;code&gt;await greeter.say_hello(HelloRequest(name=&amp;quot;Ada&amp;quot;))&lt;/code&gt;。&lt;/p&gt;
-&lt;h2 id="收发与关闭"&gt;收发与关闭&lt;/h2&gt;
-&lt;p&gt;下面的客户端可直接配合 &lt;a href="https://github.com/apache/dubbo-python/blob/main/samples/basics/03_streaming/server.py"&gt;03_streaming 的服务端&lt;/a&gt; 运行。&lt;/p&gt;
-&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-python" data-lang="python"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#719e07"&gt;import&lt;/span&gt; asyncio
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#719e07"&gt;from&lt;/span&gt; dubbo &lt;span style="color:#719e07"&gt;import&lt;/span&gt; Dubbo
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#719e07"&gt;from&lt;/span&gt; greeter_dubbo &lt;span style="color:#719e07"&gt;import&lt;/span&gt; StreamGreeter
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#719e07"&gt;from&lt;/span&gt; greeter_pb2 &lt;span style="color:#719e07"&gt;import&lt;/span&gt; HelloRequest
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#719e07"&gt;async&lt;/span&gt; &lt;span style="color:#719e07"&gt;def&lt;/span&gt; &lt;span style="color:#268bd2"&gt;main&lt;/span&gt;():
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; app &lt;span style="color:#719e07"&gt;=&lt;/span&gt; Dubbo()
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; greeter &lt;span style="color:#719e07"&gt;=&lt;/span&gt; app&lt;span style="color:#719e07"&gt;.&lt;/span&gt;refer(StreamGreeter, url&lt;span style="color:#719e07"&gt;=&lt;/span&gt;&lt;span style="color:#2aa198"&gt;&amp;#34;tri://127.0.0.1:50051&amp;#34;&lt;/span&gt;)
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#719e07"&gt;async&lt;/span&gt; &lt;span style="color:#719e07"&gt;with&lt;/span&gt; app:
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#719e07"&gt;async&lt;/span&gt; &lt;span style="color:#719e07"&gt;with&lt;/span&gt; greeter&lt;span style="color:#719e07"&gt;.&lt;/span&gt;greet_many_times(HelloRequest(name&lt;span style="color:#719e07"&gt;=&lt;/span&gt;&lt;span style="color:#2aa198"&gt;&amp;#34;Ada&amp;#34;&lt;/span&gt;)) &lt;span style="color:#719e07"&gt;as&lt;/span&gt; replies:
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#719e07"&gt;async&lt;/span&gt; &lt;span style="color:#719e07"&gt;for&lt;/span&gt; reply &lt;span style="color:#719e07"&gt;in&lt;/span&gt; replies:
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#b58900"&gt;print&lt;/span&gt;(reply&lt;span style="color:#719e07"&gt;.&lt;/span&gt;message)
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#719e07"&gt;async&lt;/span&gt; &lt;span style="color:#719e07"&gt;with&lt;/span&gt; greeter&lt;span style="color:#719e07"&gt;.&lt;/span&gt;greet_everyone() &lt;span style="color:#719e07"&gt;as&lt;/span&gt; stream:
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#719e07"&gt;for&lt;/span&gt; name &lt;span style="color:#719e07"&gt;in&lt;/span&gt; (&lt;span style="color:#2aa198"&gt;&amp;#34;Ada&amp;#34;&lt;/span&gt;, &lt;span style="color:#2aa198"&gt;&amp;#34;Bob&amp;#34;&lt;/span&gt;):
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#719e07"&gt;await&lt;/span&gt; stream&lt;span style="color:#719e07"&gt;.&lt;/span&gt;send(HelloRequest(name&lt;span style="color:#719e07"&gt;=&lt;/span&gt;name))
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#719e07"&gt;await&lt;/span&gt; stream&lt;span style="color:#719e07"&gt;.&lt;/span&gt;end()
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#b58900"&gt;print&lt;/span&gt;((&lt;span style="color:#719e07"&gt;await&lt;/span&gt; stream&lt;span style="color:#719e07"&gt;.&lt;/span&gt;receive())&lt;span style="color:#719e07"&gt;.&lt;/span&gt;message)
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#719e07"&gt;async&lt;/span&gt; &lt;span style="color:#719e07"&gt;with&lt;/span&gt; greeter&lt;span style="color:#719e07"&gt;.&lt;/span&gt;chat() &lt;span style="color:#719e07"&gt;as&lt;/span&gt; stream:
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#719e07"&gt;await&lt;/span&gt; stream&lt;span style="color:#719e07"&gt;.&lt;/span&gt;send(HelloRequest(name&lt;span style="color:#719e07"&gt;=&lt;/span&gt;&lt;span style="color:#2aa198"&gt;&amp;#34;Ada&amp;#34;&lt;/span&gt;))
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#b58900"&gt;print&lt;/span&gt;((&lt;span style="color:#719e07"&gt;await&lt;/span&gt; stream&lt;span style="color:#719e07"&gt;.&lt;/span&gt;receive())&lt;span style="color:#719e07"&gt;.&lt;/span&gt;message)
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#719e07"&gt;await&lt;/span&gt; stream&lt;span style="color:#719e07"&gt;.&lt;/span&gt;end()
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;asyncio&lt;span style="color:#719e07"&gt;.&lt;/span&gt;run(main())
-&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;table&gt;
- &lt;thead&gt;
- &lt;tr&gt;
- &lt;th&gt;RPC&lt;/th&gt;
- &lt;th&gt;服务端处理方式&lt;/th&gt;
- &lt;th&gt;验证结果&lt;/th&gt;
- &lt;/tr&gt;
- &lt;/thead&gt;
- &lt;tbody&gt;
- &lt;tr&gt;
- &lt;td&gt;服务端流&lt;/td&gt;
- &lt;td&gt;&lt;code&gt;SendStream&lt;/code&gt; 每次 &lt;code&gt;await stream.send(reply)&lt;/code&gt; 发送一条结果，方法返回后结束&lt;/td&gt;
- &lt;td&gt;客户端收到三次问候&lt;/td&gt;
- &lt;/tr&gt;
- &lt;tr&gt;
- &lt;td&gt;客户端流&lt;/td&gt;
- &lt;td&gt;用 &lt;code&gt;async for&lt;/code&gt; 读取 &lt;code&gt;ReceiveStream&lt;/code&gt;，收到请求结束后返回一个结果&lt;/td&gt;
- &lt;td&gt;输出同时包含 Ada 和 Bob&lt;/td&gt;
- &lt;/tr&gt;
- &lt;tr&gt;
- &lt;td&gt;双向流&lt;/td&gt;
- &lt;td&gt;在 &lt;code&gt;Stream&lt;/code&gt; 上独立读写，每次收到请求便可回复&lt;/td&gt;
- &lt;td&gt;客户端结束发送之前已收到回复&lt;/td&gt;
- &lt;/tr&gt;
- &lt;/tbody&gt;
-&lt;/table&gt;
-&lt;p&gt;&lt;code&gt;end()&lt;/code&gt; 只结束请求方向。若服务端等待所有请求后才回复，务必先 &lt;code&gt;end()&lt;/code&gt; 再 &lt;code&gt;receive()&lt;/code&gt;。离开内层 &lt;code&gt;async with&lt;/code&gt; 结束本次 RPC，离开外层才关闭应用。需要并行收发时用两个任务共享同一个流，并在退出流之前完成或取消任务。流式 RPC 需要分帧传输，普通 HTTP 一元编码无法承载流。&lt;/p&gt;</description></item><item><title>用 ZooKeeper 或 Nacos 发现 Python 服务</title><link>https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/service-discovery/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/service-discovery/</guid><description>&lt;h2 id="从直连切换到发现"&gt;从直连切换到发现&lt;/h2&gt;
-&lt;p&gt;在&lt;a href="../quick-start/"&gt;快速开始&lt;/a&gt;的仓库根目录，用 Docker Compose 启动示例依赖。这个&lt;a href="https://github.com/apache/dubbo-python/tree/main/samples/basics/04_registry"&gt;注册中心示例&lt;/a&gt;默认使用 ZooKeeper。&lt;/p&gt;
-&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-sh" data-lang="sh"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;python -m pip install &lt;span style="color:#2aa198"&gt;&amp;#39;.[zookeeper,nacos]&amp;#39;&lt;/span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;docker compose -f samples/compose.yaml up -d --wait
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#b58900"&gt;cd&lt;/span&gt; samples/basics/04_registry
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;python server.py
-&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;在同一目录用另一个终端运行 &lt;code&gt;DUBBO__PROTOCOLS__DUBBO__PORT=20881 python server.py&lt;/code&gt;，第三个终端运行 &lt;code&gt;python client.py&lt;/code&gt;。响应带有进程 ID。停止一个提供者，等注册变更生效后重跑客户端，应只看到剩下的进程。随机负载均衡下，短时间内不一定能看到所有实例。&lt;/p&gt;
-&lt;p&gt;切换到 Nacos 时，在每个终端先执行 &lt;code&gt;export DUBBO__REGISTRIES__DEFAULT__ADDRESS=nacos://127.0.0.1:8848&lt;/code&gt; 再重启各进程。示例还需访问 gRPC 端口 9848。结束后停止示例进程，从仓库根目录运行 &lt;code&gt;docker compose -f samples/compose.yaml down&lt;/code&gt;。&lt;/p&gt;
-&lt;h2 id="在应用中配置"&gt;在应用中配置&lt;/h2&gt;
-&lt;p&gt;给两端设置不同的应用名和相同的注册中心。下面分别替换&lt;a href="../quick-start/"&gt;快速开始&lt;/a&gt;中两个 &lt;code&gt;main()&lt;/code&gt; 函数里进入 &lt;code&gt;async with app&lt;/code&gt; 之前的初始化代码，保留原来的服务实现和调用语句。将新增的 import 放到文件开头。仍在本机运行时可使用回环地址，跨主机时请改为消费者可达的地址。&lt;/p&gt;
-&lt;p&gt;提供者注册 &lt;code&gt;Hello&lt;/code&gt; 实现。&lt;/p&gt;
-&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-python" data-lang="python"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#719e07"&gt;from&lt;/span&gt; dubbo &lt;span style="color:#719e07"&gt;import&lt;/span&gt; Dubbo
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#719e07"&gt;from&lt;/span&gt; dubbo.config &lt;span style="color:#719e07"&gt;import&lt;/span&gt; ApplicationConfig, ProtocolConfig, RegistryConfig, RegistryMode
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;app &lt;span style="color:#719e07"&gt;=&lt;/span&gt; Dubbo(
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; application&lt;span style="color:#719e07"&gt;=&lt;/span&gt;ApplicationConfig(name&lt;span style="color:#719e07"&gt;=&lt;/span&gt;&lt;span style="color:#2aa198"&gt;&amp;#34;greeter-provider&amp;#34;&lt;/span&gt;),
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; protocols&lt;span style="color:#719e07"&gt;=&lt;/span&gt;{&lt;span style="color:#2aa198"&gt;&amp;#34;dubbo&amp;#34;&lt;/span&gt;: ProtocolConfig(host&lt;span style="color:#719e07"&gt;=&lt;/span&gt;&lt;span style="color:#2aa198"&gt;&amp;#34;127.0.0.1&amp;#34;&lt;/span&gt;, port&lt;span style="color:#719e07"&gt;=&lt;/span&gt;&lt;span style="color:#2aa198"&gt;20880&lt;/span&gt;)},
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; registries&lt;span style="color:#719e07"&gt;=&lt;/span&gt;{&lt;span style="color:#2aa198"&gt;&amp;#34;main&amp;#34;&lt;/span&gt;: RegistryConfig(
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; address&lt;span style="color:#719e07"&gt;=&lt;/span&gt;&lt;span style="color:#2aa198"&gt;&amp;#34;nacos://127.0.0.1:8848&amp;#34;&lt;/span&gt;,
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; mode&lt;span style="color:#719e07"&gt;=&lt;/span&gt;RegistryMode&lt;span style="color:#719e07"&gt;.&lt;/span&gt;INSTANCE,
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; use_as_config_center&lt;span style="color:#719e07"&gt;=&lt;/span&gt;&lt;span style="color:#cb4b16"&gt;False&lt;/span&gt;,
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; timeout&lt;span style="color:#719e07"&gt;=&lt;/span&gt;&lt;span style="color:#2aa198"&gt;3&lt;/span&gt;,
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; )},
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;)
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;app&lt;span style="color:#719e07"&gt;.&lt;/span&gt;export(Hello())
-&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;消费者去掉直连 URL。&lt;/p&gt;</description></item><item><title>配置 Python 应用和调用策略</title><link>https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/configuration/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/configuration/</guid><description>&lt;h2 id="让一个方法只尝试一次"&gt;让一个方法只尝试一次&lt;/h2&gt;
-&lt;p&gt;沿用&lt;a href="../quick-start/"&gt;快速开始&lt;/a&gt;的 &lt;code&gt;example.Greeter&lt;/code&gt;，按&lt;a href="../service-discovery/"&gt;服务发现&lt;/a&gt;为提供者配置 ZooKeeper。将下列内容保存为 &lt;code&gt;client.yaml&lt;/code&gt;。默认轮询并允许一次额外重试，&lt;code&gt;greet&lt;/code&gt; 单独指定 250 毫秒且不重试。&lt;strong&gt;Python 类型化配置中的超时用秒表示&lt;/strong&gt;，方法名称使用线上的名称。&lt;/p&gt;
-&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-yaml" data-lang="yaml"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#268bd2"&gt;application&lt;/span&gt;:
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;name&lt;/span&gt;: greeter-client
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#268bd2"&gt;registries&lt;/span&gt;:
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;main&lt;/span&gt;:
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;address&lt;/span&gt;: zookeeper://127.0.0.1:2181
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#268bd2"&gt;consumer&lt;/span&gt;:
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;loadbalance&lt;/span&gt;: roundrobin
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;retries&lt;/span&gt;: &lt;span style="color:#2aa198"&gt;1&lt;/span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;references&lt;/span&gt;:
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;example.Greeter&lt;/span&gt;:
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;methods&lt;/span&gt;:
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;greet&lt;/span&gt;:
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;retries&lt;/span&gt;: &lt;span style="color:#2aa198"&gt;0&lt;/span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;timeout&lt;/span&gt;: &lt;span style="color:#2aa198"&gt;0.25&lt;/span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;在 &lt;code&gt;greeter.py&lt;/code&gt; 旁保存下面的客户端，在同一目录执行。请求携带灰度标签，标签匹配取决于已发布的&lt;a href="https://github.com/apache/dubbo-python/tree/main/samples/basics/13_routing"&gt;路由规则&lt;/a&gt;。&lt;/p&gt;
-&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-python" data-lang="python"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#719e07"&gt;import&lt;/span&gt; asyncio
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#719e07"&gt;from&lt;/span&gt; pathlib &lt;span style="color:#719e07"&gt;import&lt;/span&gt; Path
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#719e07"&gt;import&lt;/span&gt; dubbo
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#719e07"&gt;from&lt;/span&gt; dubbo.config &lt;span style="color:#719e07"&gt;import&lt;/span&gt; MetricsConfig, TracingConfig
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#719e07"&gt;from&lt;/span&gt; greeter &lt;span style="color:#719e07"&gt;import&lt;/span&gt; Greeter
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#719e07"&gt;async&lt;/span&gt; &lt;span style="color:#719e07"&gt;def&lt;/span&gt; &lt;span style="color:#268bd2"&gt;run&lt;/span&gt;():
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; app &lt;span style="color:#719e07"&gt;=&lt;/span&gt; dubbo&lt;span style="color:#719e07"&gt;.&lt;/span&gt;Dubbo(
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; Path(&lt;span style="color:#2aa198"&gt;&amp;#34;client.yaml&amp;#34;&lt;/span&gt;),
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; metrics&lt;span style="color:#719e07"&gt;=&lt;/span&gt;MetricsConfig(enabled&lt;span style="color:#719e07"&gt;=&lt;/span&gt;&lt;span style="color:#cb4b16"&gt;True&lt;/span&gt;, buckets_ms&lt;span style="color:#719e07"&gt;=&lt;/span&gt;(&lt;span style="color:#2aa198"&gt;10&lt;/span&gt;, &lt;span style="color:#2aa198"&gt;100&lt;/span&gt;, &lt;span style="color:#2aa198"&gt;250&lt;/span&gt;), percentiles&lt;span style="color:#719e07"&gt;=&lt;/span&gt;(&lt;span style="color:#2aa198"&gt;0.5&lt;/span&gt;, &lt;span style="color:#2aa198"&gt;0.95&lt;/span&gt;)),
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; tracing&lt;span style="color:#719e07"&gt;=&lt;/span&gt;TracingConfig(enabled&lt;span style="color:#719e07"&gt;=&lt;/span&gt;&lt;span style="color:#cb4b16"&gt;True&lt;/span&gt;, baggage_fields&lt;span style="color:#719e07"&gt;=&lt;/span&gt;(&lt;span style="color:#2aa198"&gt;&amp;#34;tenant&amp;#34;&lt;/span&gt;,)),
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; )
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; greeter &lt;span style="color:#719e07"&gt;=&lt;/span&gt; app&lt;span style="color:#719e07"&gt;.&lt;/span&gt;refer(Greeter)
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#719e07"&gt;async&lt;/span&gt; &lt;span style="color:#719e07"&gt;with&lt;/span&gt; app:
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#719e07"&gt;with&lt;/span&gt; dubbo&lt;span style="color:#719e07"&gt;.&lt;/span&gt;outgoing({&lt;span style="color:#2aa198"&gt;&amp;#34;dubbo.tag&amp;#34;&lt;/span&gt;: &lt;span style="color:#2aa198"&gt;&amp;#34;gray&amp;#34;&lt;/span&gt;}):
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#b58900"&gt;print&lt;/span&gt;(&lt;span style="color:#719e07"&gt;await&lt;/span&gt; greeter&lt;span style="color:#719e07"&gt;.&lt;/span&gt;greet(&lt;span style="color:#2aa198"&gt;&amp;#34;Ada&amp;#34;&lt;/span&gt;))
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#b58900"&gt;print&lt;/span&gt;(app&lt;span style="color:#719e07"&gt;.&lt;/span&gt;prometheus())
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;asyncio&lt;span style="color:#719e07"&gt;.&lt;/span&gt;run(run())
-&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;h2 id="判断哪个配置生效"&gt;判断哪个配置生效&lt;/h2&gt;
-&lt;ol&gt;
-&lt;li&gt;多个文件或字典按传入顺序合并。支持 YAML、JSON 和安装 &lt;code&gt;.[properties]&lt;/code&gt; 后的 properties。配置中心先加载共享条目，再加载应用分组条目。之后依次应用环境变量、&lt;code&gt;Dubbo(...)&lt;/code&gt; 关键字参数、&lt;code&gt;export&lt;/code&gt; 或 &lt;code&gt;refer&lt;/code&gt; 的局部配置。例如 &lt;code&gt;DUBBO__APPLICATION__NAME=checkout&lt;/code&gt; 覆盖文件中的应用名。&lt;/li&gt;
-&lt;li&gt;字典按键合并，&lt;code&gt;None&lt;/code&gt; 表示继承，合法的 &lt;code&gt;0&lt;/code&gt; 和 &lt;code&gt;False&lt;/code&gt; 保留。用 &lt;code&gt;providers={&amp;quot;fast&amp;quot;: ProviderConfig(timeout=1)}&lt;/code&gt; 定义命名默认值，&lt;code&gt;ServiceConfig(provider=&amp;quot;fast&amp;quot;)&lt;/code&gt; 选用。&lt;code&gt;parameters&lt;/code&gt; 存字符串扩展参数，避免与类型化协议字段冲突。&lt;/li&gt;
-&lt;li&gt;方法键比服务键更具体。提供者发布的方法超时可能优先于消费者的引用级超时。要覆盖它，在 &lt;code&gt;ReferenceConfig(methods={&amp;quot;greet&amp;quot;: MethodConfig(timeout=0.25, retries=0)})&lt;/code&gt; 中指定同一方法。若需限制所有尝试的总耗时，在调用外层用 &lt;code&gt;with anyio.fail_after(1):&lt;/code&gt;。&lt;/li&gt;
-&lt;li&gt;体验动态调整时，在独立测试注册中心按&lt;a href="https://github.com/apache/dubbo-python/tree/main/samples/basics/12_config_center"&gt;配置中心示例&lt;/a&gt;运行 &lt;code&gt;python publish.py config&lt;/code&gt;，启动服务端和客户端，然后运行 &lt;code&gt;python publish.py rule&lt;/code&gt;。1.5 秒的调用在超时从 1 秒改到 3 秒后成功。完成后执行 &lt;code&gt;python publish.py clear&lt;/code&gt;。&lt;/li&gt;
-&lt;/ol&gt;
-&lt;h2 id="按业务选择策略"&gt;按业务选择策略&lt;/h2&gt;
-&lt;table&gt;
- &lt;thead&gt;
- &lt;tr&gt;
- &lt;th&gt;需求&lt;/th&gt;
- &lt;th&gt;配置和影响&lt;/th&gt;
- &lt;/tr&gt;
- &lt;/thead&gt;
- &lt;tbody&gt;
- &lt;tr&gt;
- &lt;td&gt;读与写&lt;/td&gt;
- &lt;td&gt;幂等读取可用 &lt;code&gt;cluster=&amp;quot;failover&amp;quot;&lt;/code&gt;。写操作可用 &lt;code&gt;cluster=&amp;quot;failfast&amp;quot;, retries=0&lt;/code&gt;。超时后先确认实际执行结果。可用 &lt;code&gt;random&lt;/code&gt;、&lt;code&gt;roundrobin&lt;/code&gt;、&lt;code&gt;leastactive&lt;/code&gt;、&lt;code&gt;consistenthash&lt;/code&gt; 选择实例&lt;/td&gt;
- &lt;/tr&gt;
- &lt;tr&gt;
- &lt;td&gt;跨分组查询&lt;/td&gt;
- &lt;td&gt;&lt;code&gt;ReferenceConfig(group=&amp;quot;a,b&amp;quot;, cluster=&amp;quot;mergeable&amp;quot;, merger=&amp;quot;true&amp;quot;)&lt;/code&gt; 每组选择一个实例，按目录顺序合并集合。失败分组被跳过，全部失败返回 &lt;code&gt;None&lt;/code&gt;。业务需能接受不完整结果&lt;/td&gt;
- &lt;/tr&gt;
- &lt;tr&gt;
- &lt;td&gt;连接和并发&lt;/td&gt;
- &lt;td&gt;&lt;code&gt;connections&lt;/code&gt; 大于零使用私有连接，否则兼容引用按 &lt;code&gt;share_connections&lt;/code&gt; 共享。协议的 &lt;code&gt;accepts&lt;/code&gt; 限制连接，&lt;code&gt;threads&lt;/code&gt; 和 &lt;code&gt;queues&lt;/code&gt; 分别限制执行和排队任务。&lt;code&gt;export_concurrency&lt;/code&gt; 和 &lt;code&gt;refer_concurrency&lt;/code&gt; 控制启动并发&lt;/td&gt;
- &lt;/tr&gt;
- &lt;tr&gt;
- &lt;td&gt;降级和扩展&lt;/td&gt;
- &lt;td&gt;&lt;code&gt;mock=&amp;quot;force:name&amp;quot;&lt;/code&gt; 直接使用本地替代过滤器，&lt;code&gt;mock=&amp;quot;fail:name&amp;quot;&lt;/code&gt; 在不可用后调用。方法回调 &lt;code&gt;on_invoke&lt;/code&gt;、&lt;code&gt;on_return&lt;/code&gt;、&lt;code&gt;on_throw&lt;/code&gt; 覆盖一整次逻辑调用。参见&lt;a href="https://github.com/apache/dubbo-python/tree/main/samples/basics/14_filters"&gt;过滤器&lt;/a&gt;&lt;/td&gt;
- &lt;/tr&gt;
- &lt;tr&gt;
- &lt;td&gt;缓存&lt;/td&gt;
- &lt;td&gt;&lt;code&gt;cache=&amp;quot;lru&amp;quot;&lt;/code&gt; 每策略 128 项，无时间过期。仅用于容许旧值的只读操作。方法上设 &lt;code&gt;cache=&amp;quot;false&amp;quot;&lt;/code&gt; 可关闭继承的缓存&lt;/td&gt;
- &lt;/tr&gt;
- &lt;tr&gt;
- &lt;td&gt;本地和网格&lt;/td&gt;
- &lt;td&gt;两端用 &lt;code&gt;scope=&amp;quot;local&amp;quot;&lt;/code&gt; 进行进程内一元调用。&lt;code&gt;mesh_enable=True&lt;/code&gt; 配合单个 &lt;code&gt;provided_by&lt;/code&gt; 使用 Kubernetes Service DNS，&lt;code&gt;unload_cluster_related=True&lt;/code&gt; 将路由重试交给代理&lt;/td&gt;
- &lt;/tr&gt;
- &lt;/tbody&gt;
-&lt;/table&gt;
-&lt;h2 id="认证与观测"&gt;认证与观测&lt;/h2&gt;
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Python SDK 手册 on Apache Dubbo</title><link>https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/</link><description>Recent content in Python SDK 手册 on Apache Dubbo</description><generator>Hugo</generator><language>zh-cn</language><atom:link href="https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/index.xml" rel="self" type="application/rss+xml"/><item><title>简介</title><link>https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/introduction/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/introduction/</guid><description>&lt;p&gt;Dubbo Python 是 Apache Dubbo 的 Python 实现，用于构建相互调用的服务。服务之间调用所需的工作，包括找到提供者、分配调用和处理失败，都在应用内部完成。它还能与其他语言的 Dubbo 框架以及 gRPC 互通。&lt;/p&gt;
 &lt;ul&gt;
-&lt;li&gt;为 &lt;code&gt;Dubbo(tls=TLSConfig(...))&lt;/code&gt; 配置证书。服务端使用 &lt;code&gt;server_certfile&lt;/code&gt;、&lt;code&gt;server_keyfile&lt;/code&gt;、&lt;code&gt;server_cafile&lt;/code&gt;，客户端使用相应 &lt;code&gt;client_*&lt;/code&gt; 字段。协议或引用可用 &lt;code&gt;ssl_enabled&lt;/code&gt; 单独配置。参见&lt;a href="https://github.com/apache/dubbo-python/tree/main/samples/basics/16_tls"&gt;双向 TLS 示例&lt;/a&gt;。&lt;/li&gt;
-&lt;li&gt;两端设置 &lt;code&gt;auth=True&lt;/code&gt; 和一致的 &lt;code&gt;authenticator&lt;/code&gt;。&lt;code&gt;basic&lt;/code&gt; 使用 &lt;code&gt;username&lt;/code&gt; 和 &lt;code&gt;password&lt;/code&gt;，&lt;code&gt;accesskey&lt;/code&gt; 使用 &lt;code&gt;access_key_id&lt;/code&gt; 和 &lt;code&gt;secret_access_key&lt;/code&gt;。通过受保护配置注入凭据，使用 TLS，避免写入 URL。证书签发与续期可通过 &lt;code&gt;TLSConfig.cert_provider&lt;/code&gt; 选择自行安装的插件。&lt;/li&gt;
-&lt;li&gt;在现有探针中读取 &lt;code&gt;app.running&lt;/code&gt; 和 &lt;code&gt;app.ready&lt;/code&gt;。延迟导出可能晚于就绪。&lt;code&gt;app.metrics&lt;/code&gt; 是快照，&lt;code&gt;app.prometheus()&lt;/code&gt; 生成文本，应用自行提供抓取端点。分位数返回所在桶的上界。追踪使用 W3C 上下文，可检查 &lt;code&gt;app.spans&lt;/code&gt; 和 &lt;code&gt;app.dropped_spans&lt;/code&gt;。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;应用内服务治理。&lt;/strong&gt; 服务发现、负载均衡、集群容错、路由和限流都在消费者中执行，不需要代理或网关。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;跨语言互通。&lt;/strong&gt; 默认协议 Triple 兼容 gRPC；与其他语言的 Dubbo 框架共用注册中心，互相调用。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;两种服务定义方式。&lt;/strong&gt; 编写 &lt;code&gt;.proto&lt;/code&gt; 文件（IDL 模式），或者直接使用带类型注解的 Python 类（非 IDL 模式）。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;HTTP 接入。&lt;/strong&gt; 浏览器和 &lt;code&gt;curl&lt;/code&gt; 可以用 JSON 调用服务，并有 OpenAPI 文档描述这些服务。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;符合 Python 习惯。&lt;/strong&gt; 基于 asyncio，API 带有类型注解；没有全局单例，应用通过 &lt;code&gt;async with&lt;/code&gt; 启动和停止。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;可扩展。&lt;/strong&gt; 支持自定义过滤器，协议、注册中心、序列化方式和负载均衡都可以替换或新增。&lt;/li&gt;
 &lt;/ul&gt;
-&lt;p&gt;更多参数见&lt;a href="https://github.com/apache/dubbo-python/blob/main/CONFIGURATION.md"&gt;配置参考&lt;/a&gt;和&lt;a href="https://github.com/apache/dubbo-python/tree/main/samples/basics/11_load_balancing"&gt;负载均衡实验&lt;/a&gt;。&lt;/p&gt;</description></item><item><title>Python 与 Java、gRPC 和 HTTP 互通</title><link>https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/interop/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/interop/</guid><description>&lt;h2 id="双向调用-java"&gt;双向调用 Java&lt;/h2&gt;
-&lt;p&gt;&lt;a href="https://github.com/apache/dubbo-python/tree/main/samples/interop/java"&gt;Java 互通示例&lt;/a&gt;用 Nacos 发现两个服务。&lt;code&gt;Greeter&lt;/code&gt; 共享 Protobuf IDL，&lt;code&gt;UserService&lt;/code&gt; 按 Java 接口映射。准备 JDK 17 或更新版本、Maven 和 Docker Compose，在&lt;a href="../quick-start/"&gt;源码根目录&lt;/a&gt;运行以下命令。&lt;/p&gt;
-&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-sh" data-lang="sh"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;python -m pip install &lt;span style="color:#2aa198"&gt;&amp;#39;.[nacos]&amp;#39;&lt;/span&gt;
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;docker compose -f samples/compose.yaml up -d --wait
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#b58900"&gt;cd&lt;/span&gt; samples/interop/java
-&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;mvn -q -f java/pom.xml compile exec:java -Dexec.mainClass&lt;span style="color:#719e07"&gt;=&lt;/span&gt;org.apache.dubbo.samples.JavaServer
-&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;ol&gt;
-&lt;li&gt;在另一个终端进入 &lt;code&gt;samples/interop/java&lt;/code&gt;，运行 &lt;code&gt;python python_client.py&lt;/code&gt;。检查 &lt;code&gt;Hello, Alice, from Java!&lt;/code&gt;，以及 &lt;code&gt;int 7&lt;/code&gt;、&lt;code&gt;long 7&lt;/code&gt; 两种重载结果。查询用户 42 故意触发异常，便于观察错误映射。&lt;/li&gt;
-&lt;li&gt;停止 Java 提供者，运行 &lt;code&gt;python python_server.py&lt;/code&gt;。另一个终端运行 &lt;code&gt;mvn -q -f java/pom.xml compile exec:java -Dexec.mainClass=org.apache.dubbo.samples.JavaClient&lt;/code&gt;，检查 &lt;code&gt;Hello, Alice, from Python!&lt;/code&gt;。双方都停止后，从仓库根目录运行 &lt;code&gt;docker compose -f samples/compose.yaml down&lt;/code&gt;。&lt;/li&gt;
-&lt;/ol&gt;
-&lt;h2 id="区分重载和对象类型"&gt;区分重载和对象类型&lt;/h2&gt;
-&lt;p&gt;为同名 Java 方法提供不同的 Python 方法名，&lt;code&gt;@dubbo.method&lt;/code&gt; 指向同一远端方法。使用 Dubbo 协议或 &lt;a href="../custom-serialization/"&gt;Triple Wrapper&lt;/a&gt;，保留参数签名。&lt;/p&gt;</description></item></channel></rss>
+&lt;p&gt;&lt;img src="https://cn.dubbo.apache.org/imgs/python/zh-cn/ecosystem.svg" alt="Python、Java 和 Go 应用共用注册中心。Python 与 Java 通过 Triple 或 Dubbo 协议互相调用，与 Go 通过 Triple 互相调用。gRPC 应用与 Python 应用直接互相调用，浏览器通过 HTTP 访问 Python 应用。"&gt;&lt;/p&gt;</description></item><item><title>快速开始</title><link>https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/quick-start/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/quick-start/</guid><description>&lt;p&gt;下面编写一个小服务，再从另一个程序调用它。整个过程涉及三个部分，它们在各语言的 Dubbo 中名称相同：&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;服务定义&lt;/strong&gt;：说明服务有哪些方法，由双方共用，相当于 Java 的接口或 gRPC 的 &lt;code&gt;.proto&lt;/code&gt; 文件。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;提供者&lt;/strong&gt;：实现服务，并对外提供。&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;消费者&lt;/strong&gt;：调用服务。&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;一开始，消费者直接使用提供者的地址；随后加入注册中心，由消费者自行发现提供者。&lt;/p&gt;
+&lt;p&gt;你需要 Python 3.11 或更高版本。注册中心部分还需要 Docker。&lt;/p&gt;
+&lt;h2 id="install"&gt;安装 Dubbo&lt;/h2&gt;
+&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-shell" data-lang="shell"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;pip install &lt;span style="color:#2aa198"&gt;&amp;#34;apache-dubbo[protoc]&amp;#34;&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;&lt;code&gt;protoc&lt;/code&gt; 这个 extra 包含由 &lt;code&gt;.proto&lt;/code&gt; 文件生成代码的工具。&lt;/p&gt;
+&lt;h2 id="define"&gt;定义服务&lt;/h2&gt;
+&lt;p&gt;创建 &lt;code&gt;greeter.proto&lt;/code&gt;。它定义了服务 &lt;code&gt;Greeter&lt;/code&gt;，其中只有一个方法 &lt;code&gt;SayHello&lt;/code&gt;，接收名字，返回问候语：&lt;/p&gt;
+&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-protobuf" data-lang="protobuf"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;syntax &lt;span style="color:#719e07"&gt;=&lt;/span&gt; &lt;span style="color:#2aa198"&gt;&amp;#34;proto3&amp;#34;&lt;/span&gt;;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#586e75"&gt;// 其他应用通过 org.apache.dubbo.samples.Greeter 这个名称找到服务
+&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#586e75"&gt;&lt;/span&gt;&lt;span style="color:#719e07"&gt;package&lt;/span&gt; org&lt;span style="color:#719e07"&gt;.&lt;/span&gt;apache.dubbo.samples;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#268bd2"&gt;service&lt;/span&gt; Greeter {
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#719e07"&gt;rpc&lt;/span&gt; SayHello (HelloRequest) &lt;span style="color:#719e07"&gt;returns&lt;/span&gt; (HelloReply);
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;}
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#268bd2"&gt;message&lt;/span&gt; &lt;span style="color:#268bd2"&gt;HelloRequest&lt;/span&gt; {
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#dc322f"&gt;string&lt;/span&gt; name &lt;span style="color:#719e07"&gt;=&lt;/span&gt; &lt;span style="color:#2aa198"&gt;1&lt;/span&gt;;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;}
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#268bd2"&gt;message&lt;/span&gt; &lt;span style="color:#268bd2"&gt;HelloReply&lt;/span&gt; {
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#dc322f"&gt;string&lt;/span&gt; &lt;span style="color:#268bd2"&gt;message&lt;/span&gt; &lt;span style="color:#719e07"&gt;=&lt;/span&gt; &lt;span style="color:#2aa198"&gt;1&lt;/span&gt;;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;}
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;由它生成 Python 代码：&lt;/p&gt;
+&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-shell" data-lang="shell"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;python -m grpc_tools.protoc -I. --python_out&lt;span style="color:#719e07"&gt;=&lt;/span&gt;. --pyi_out&lt;span style="color:#719e07"&gt;=&lt;/span&gt;. --python-dubbo_out&lt;span style="color:#719e07"&gt;=&lt;/span&gt;. greeter.proto
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;消息生成在 &lt;code&gt;greeter_pb2.py&lt;/code&gt; 中，供编辑器使用的类型信息在 &lt;code&gt;greeter_pb2.pyi&lt;/code&gt; 中；服务生成在 &lt;code&gt;greeter_dubbo.py&lt;/code&gt; 中，分为两个类：&lt;code&gt;GreeterServicer&lt;/code&gt; 由提供者实现，&lt;code&gt;Greeter&lt;/code&gt; 供消费者调用。&lt;/p&gt;</description></item><item><title>配置参考</title><link>https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/configuration-reference/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/configuration-reference/</guid><description>&lt;p&gt;刚开始配置 Dubbo 时，请先阅读&lt;a href="../tutorial/configuration/"&gt;配置&lt;/a&gt;，其中说明了各配置来源的优先级。&lt;/p&gt;
+&lt;pre class="config-tree"&gt;
+&lt;a href="#application"&gt;application&lt;/a&gt; 应用的名称、版本和注册地址
+&lt;a href="#protocols"&gt;protocols&lt;/a&gt; 提供服务所用的协议和端口
+├── &lt;a href="#dubbo"&gt;dubbo&lt;/a&gt; Dubbo 协议
+└── &lt;a href="#triple"&gt;triple&lt;/a&gt; Triple 协议
+ ├── &lt;a href="#http3"&gt;http3&lt;/a&gt; HTTP/3
+ └── &lt;a href="#rest"&gt;rest&lt;/a&gt; 普通 HTTP 接入
+ ├── &lt;a href="#cors"&gt;cors&lt;/a&gt; 来自其他网站的调用
+ └── &lt;a href="#openapi"&gt;openapi&lt;/a&gt; OpenAPI 文档和 Swagger UI
+&lt;a href="#registries"&gt;registries&lt;/a&gt; 在哪里注册和发现服务
+&lt;a href="#provider"&gt;provider&lt;/a&gt; 应用提供的服务
+└── &lt;a href="#services"&gt;services&lt;/a&gt; 单个服务
+ └── &lt;a href="#methods"&gt;methods&lt;/a&gt; 单个方法
+&lt;a href="#consumer"&gt;consumer&lt;/a&gt; 应用调用的服务
+├── &lt;a href="#triple"&gt;triple&lt;/a&gt; 通过 Triple 协议发起的调用
+└── &lt;a href="#references"&gt;references&lt;/a&gt; 单个服务
+ └── &lt;a href="#methods"&gt;methods&lt;/a&gt; 单个方法
+&lt;a href="#config-center"&gt;config_center&lt;/a&gt; 从哪里读取共用配置
+&lt;a href="#metadata-report"&gt;metadata_report&lt;/a&gt; 元数据存放在哪里
+&lt;a href="#tls"&gt;tls&lt;/a&gt; 证书与加密
+&lt;a href="#shutdown"&gt;shutdown&lt;/a&gt; 停止过程的时间限制
+&lt;/pre&gt;
+&lt;p&gt;下面的每个部分既是配置文件中的一部分，也是 &lt;code&gt;dubbo.config&lt;/code&gt; 中的一个类；每个键就是这个类的一个字段。因此，以下两种写法等价：&lt;/p&gt;
+&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-yaml" data-lang="yaml"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#586e75"&gt;# server.yaml&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#268bd2"&gt;application&lt;/span&gt;:
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;name&lt;/span&gt;: greeter-server
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#268bd2"&gt;protocols&lt;/span&gt;:
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;tri&lt;/span&gt;:
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;port&lt;/span&gt;: &lt;span style="color:#2aa198"&gt;50051&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;triple&lt;/span&gt;:
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#586e75"&gt;# 8 MiB&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;max_receive_message_size&lt;/span&gt;: &lt;span style="color:#2aa198"&gt;8388608&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#268bd2"&gt;provider&lt;/span&gt;:
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#268bd2"&gt;timeout&lt;/span&gt;: &lt;span style="color:#2aa198"&gt;2&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-python" data-lang="python"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;Dubbo(
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; application&lt;span style="color:#719e07"&gt;=&lt;/span&gt;ApplicationConfig(name&lt;span style="color:#719e07"&gt;=&lt;/span&gt;&lt;span style="color:#2aa198"&gt;&amp;#34;greeter-server&amp;#34;&lt;/span&gt;),
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; protocols&lt;span style="color:#719e07"&gt;=&lt;/span&gt;{
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#2aa198"&gt;&amp;#34;tri&amp;#34;&lt;/span&gt;: ProtocolConfig(
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; port&lt;span style="color:#719e07"&gt;=&lt;/span&gt;&lt;span style="color:#2aa198"&gt;50051&lt;/span&gt;,
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; &lt;span style="color:#586e75"&gt;# 8 MiB&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; triple&lt;span style="color:#719e07"&gt;=&lt;/span&gt;TripleConfig(max_receive_message_size&lt;span style="color:#719e07"&gt;=&lt;/span&gt;&lt;span style="color:#2aa198"&gt;8388608&lt;/span&gt;),
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; ),
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; },
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt; provider&lt;span style="color:#719e07"&gt;=&lt;/span&gt;ProviderConfig(timeout&lt;span style="color:#719e07"&gt;=&lt;/span&gt;&lt;span style="color:#2aa198"&gt;2&lt;/span&gt;),
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;)
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;所有时长以秒为单位，所有大小以字节为单位。说明中标为列表的配置项，即使只有一个值也要写成列表，例如 &lt;code&gt;[&amp;quot;*&amp;quot;]&lt;/code&gt;。&lt;/p&gt;</description></item><item><title>架构设计</title><link>https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/architecture/</link><pubDate>Mon, 01 Jan 0001 00:00:00 +0000</pubDate><guid>https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/architecture/</guid><description>&lt;p&gt;RPC 框架面对的许多变化彼此独立：会出现新的协议，各家公司使用不同的注册中心，每个应用也有自己的规则。下面这些理念让这些变化互不影响。了解它们，有助于你预判框架的行为，并写出与框架契合的扩展。&lt;/p&gt;
+&lt;p&gt;其中一些是各语言的 Dubbo 共有的，另一些则来自 Python：&lt;/p&gt;
+&lt;table&gt;
+ &lt;thead&gt;
+ &lt;tr&gt;
+ &lt;th&gt;理念&lt;/th&gt;
+ &lt;th&gt;来源&lt;/th&gt;
+ &lt;th&gt;带来的好处&lt;/th&gt;
+ &lt;/tr&gt;
+ &lt;/thead&gt;
+ &lt;tbody&gt;
+ &lt;tr&gt;
+ &lt;td&gt;&lt;a href="https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/architecture/#microkernel"&gt;微内核与扩展&lt;/a&gt;&lt;/td&gt;
+ &lt;td&gt;Dubbo&lt;/td&gt;
+ &lt;td&gt;各个部分都可以替换或新增，只安装用得到的部分&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;&lt;a href="https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/architecture/#url"&gt;以 URL 为总线&lt;/a&gt;&lt;/td&gt;
+ &lt;td&gt;Dubbo&lt;/td&gt;
+ &lt;td&gt;各个部分、各种语言使用同一种方式描述配置&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;&lt;a href="https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/architecture/#scope"&gt;应用作用域&lt;/a&gt;&lt;/td&gt;
+ &lt;td&gt;Python&lt;/td&gt;
+ &lt;td&gt;应用就是普通对象，没有全局单例&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;&lt;a href="https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/architecture/#structured-concurrency"&gt;结构化并发&lt;/a&gt;&lt;/td&gt;
+ &lt;td&gt;Python&lt;/td&gt;
+ &lt;td&gt;应用停止时，它打开的任务和连接随之关闭&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;&lt;a href="https://cn.dubbo.apache.org/zh-cn/overview/mannual/python-sdk/architecture/#pythonic"&gt;Pythonic 实现&lt;/a&gt;&lt;/td&gt;
+ &lt;td&gt;两者&lt;/td&gt;
+ &lt;td&gt;与其他语言互通，同时 API 符合 Python 习惯&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;/tbody&gt;
+&lt;/table&gt;
+&lt;h2 id="microkernel"&gt;微内核与扩展&lt;/h2&gt;
+&lt;p&gt;框架由一个很小的内核和围绕它的扩展组成。内核规定要做&lt;strong&gt;哪些事&lt;/strong&gt;、按什么顺序做；每件事&lt;strong&gt;具体怎么做&lt;/strong&gt;，由扩展决定：&lt;/p&gt;
+&lt;p&gt;&lt;img src="https://cn.dubbo.apache.org/imgs/python/zh-cn/microkernel.svg" alt="分为三层：最上层是你的代码，包括服务定义、服务实现和配置；中间是扩展，包括流量管控、注册与配置、通信、过滤器以及你自己的扩展；最下层是微内核，包括调用模型、生命周期、扩展机制和应用作用域。"&gt;&lt;/p&gt;
+&lt;table&gt;
+ &lt;thead&gt;
+ &lt;tr&gt;
+ &lt;th&gt;环节&lt;/th&gt;
+ &lt;th&gt;内核规定&lt;/th&gt;
+ &lt;th&gt;扩展决定&lt;/th&gt;
+ &lt;/tr&gt;
+ &lt;/thead&gt;
+ &lt;tbody&gt;
+ &lt;tr&gt;
+ &lt;td&gt;提供服务&lt;/td&gt;
+ &lt;td&gt;服务能够被调用之后才注册；停止时先注销，再完成剩余的调用&lt;/td&gt;
+ &lt;td&gt;如何监听，如何写入 ZooKeeper 或 Nacos&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;服务发现&lt;/td&gt;
+ &lt;td&gt;消费者持有提供者列表，并随注册中心的变化更新&lt;/td&gt;
+ &lt;td&gt;列表从哪里获取，如何得知变化&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;选择提供者&lt;/td&gt;
+ &lt;td&gt;先由路由缩小范围，再由负载均衡选出一个，失败时由集群容错处理&lt;/td&gt;
+ &lt;td&gt;按什么规则选择，是否重试&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;tr&gt;
+ &lt;td&gt;通信&lt;/td&gt;
+ &lt;td&gt;一次调用包含方法、参数和附加参数，并以返回值或错误结束&lt;/td&gt;
+ &lt;td&gt;发送什么样的字节，使用什么样的连接&lt;/td&gt;
+ &lt;/tr&gt;
+ &lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p&gt;也就是说，内核要求服务必须注册，但不关心注册到哪里；要求调用必须到达提供者，但不关心使用哪种协议。正是这种分工让每个部分都可以替换：新的注册中心只要满足内核的规定，其他部分就能照常工作。&lt;/p&gt;
+&lt;h3 id="lookup"&gt;如何找到扩展&lt;/h3&gt;
+&lt;p&gt;每一类扩展都有一个接口，每个实现都有一个名称。框架在任何地方需要扩展时，做法都相同：&lt;/p&gt;
+&lt;div class="highlight"&gt;&lt;pre tabindex="0" style="color:#93a1a1;background-color:#002b36;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"&gt;&lt;code class="language-python" data-lang="python"&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#586e75"&gt;# 名称来自 URL：...?loadbalance=roundrobin&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;name &lt;span style="color:#719e07"&gt;=&lt;/span&gt; url&lt;span style="color:#719e07"&gt;.&lt;/span&gt;parameters&lt;span style="color:#719e07"&gt;.&lt;/span&gt;get(&lt;span style="color:#2aa198"&gt;&amp;#34;loadbalance&amp;#34;&lt;/span&gt;, &lt;span style="color:#2aa198"&gt;&amp;#34;random&amp;#34;&lt;/span&gt;)
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;&lt;span style="color:#586e75"&gt;# 找到以这个名称注册的类，必要时导入，然后用 URL 创建&lt;/span&gt;
+&lt;/span&gt;&lt;/span&gt;&lt;span style="display:flex;"&gt;&lt;span&gt;balancer &lt;span style="color:#719e07"&gt;=&lt;/span&gt; extensions&lt;span style="color:#719e07"&gt;.&lt;/span&gt;get(LoadBalance, name)(url)
+&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;p&gt;内置实现的注册方式与你编写的扩展相同：&lt;code&gt;random&lt;/code&gt; 和 &lt;code&gt;zookeeper&lt;/code&gt; 是 Dubbo 包中的条目，你的扩展则是你的包中的条目，因此，你编写的负载均衡或注册中心，与内置的实现以完全相同的方式被找到。&lt;/p&gt;</description></item></channel></rss>
