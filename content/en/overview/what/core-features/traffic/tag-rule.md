@@ -60,3 +60,50 @@ Defines instance filtering conditions based on specific parameters in the Dubbo 
 | --- | --- | --- | --- |
 | key | string | The name of the key in the Dubbo URL address. | Yes |
 | value | StringMatch (oneof) | The matching condition for the value in the Dubbo URL address. | Yes |
+
+## Multiple Tags in dubbo.tag (Static Tag Routing)
+
+The sections above describe `dynamic rule tagging`. Dubbo also supports `static rule tagging` by setting the `dubbo.tag` parameter on a provider instance URL. `dubbo.tag` accepts a **comma-separated, ordered list** of tag values, and the request's `dubbo.tag` matches a provider if it appears **anywhere** in that list. The order of the list is the priority — see below.
+
+### Declaring Multiple Tags
+
+`dubbo.tag` is a provider-side URL parameter. Each value in the comma-separated list is a tag the instance can serve. List **order** is what expresses priority.
+
+For example, an instance that serves `tag1` and should also serve `tag2` and `tag3` when no higher-priority instance is available:
+
+```properties
+# provider side
+dubbo.tag = tag1,tag2,tag3
+```
+
+Here the instance serves `tag1`, `tag2` and `tag3`; `tag1` is listed first so it is the highest-priority tag for this instance.
+
+A common pattern: an instance that acts as a backup lists its own main tag first, then the tags it backs up at later positions (a later position is lower priority — the instance serves them only when no instance declares them earlier):
+
+```properties
+# a backup instance that primarily serves tagA but also backs up tagB
+dubbo.tag = A,B
+```
+
+### Matching Order
+
+When a request carries `dubbo.tag=X`, the router matches `X` against every provider's ordered `dubbo.tag` list and groups the matches by the **position** at which `X` is declared. The list order is the priority: a value at an earlier position is a higher-priority tier.
+
+1. **Earliest-position tier wins**: among all providers that declare `X`, those that declare it at the **earliest (smallest) position** form the highest-priority tier and are returned alone; providers declaring `X` at a later position are only used when no earlier tier is non-empty. Tiers are not merged.
+2. **No match → no-tag fallback**: if no provider declares `X` at any position and `dubbo.force.tag` is not enabled, the request falls back to providers that declare no `dubbo.tag` at all.
+
+For example, given:
+
+| Instance | dubbo.tag |
+| --- | --- |
+| A | tagA,tagB |
+| B | tagB |
+
+A request with `dubbo.tag=tagB` matches both instances, but instance B declares `tagB` at position 0 while instance A declares it at position 1. The position-0 tier `{B}` is non-empty, so it wins and instance A is excluded. A request with `dubbo.tag=tagA` matches only instance A (at position 0), so instance A is returned.
+
+### Priority and Constraints
+
+- `dubbo.force.tag=true` (force tag) disables the no-tag fallback: when no provider declares the requested tag at any position, no provider is returned.
+- Multiple tags in `dubbo.tag` take effect under **static tag routing**. When an enabled dynamic tag rule (`TagRouterRule`) matches the requested tag, the dynamic rule takes precedence; for a tag the dynamic rule does not define, the ordered `dubbo.tag` list is still evaluated.
+- `dubbo.tag` is a provider-side attribute; a same-named parameter configured on the consumer reference does not override the provider-declared value.
+- Request tags are matched exactly against the list values.
