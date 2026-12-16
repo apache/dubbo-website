@@ -73,12 +73,12 @@ weight: 6
 | CLUSTER_DOMAIN |  | 用于 Kubernetes Service 场景，指定集群名称，默认 default |
 | DUBBO_IP_TO_REGISTRY | DUBBO_IP_TO_REGISTRY=30.123.45.187 | 指定注册到注册中心 URL 中的 ip 地址 |
 | DUBBO_PORT_TO_REGISTRY | DUBBO_PORT_TO_REGISTRY=20880 | 指定注册到注册中心 URL 中的 port 端口号 |
-| DUBBO_{PROTOCOL}_PORT_TO_REGISTRY | DUBBO_DUBBO_IP_TO_REGISTRY=30.123.45.187<br/><br/>DUBBO_TRI_IP_TO_REGISTRY=30.123.45.187 | 指定注册到注册中心 URL 中的 ip 地址，可以为不同协议指定不同 ip |
-| DUBBO_{PROTOCOL}_PORT_TO_REGISTRY | DUBBO_DUBBO_PORT_TO_REGISTRY=20880<br/><br/>DUBBO_TRI_PORT_TO_REGISTRY=50051 | 指定注册到注册中心 URL 中的 port 端口，可以为不同协议指定不同 port |
+| {PROTOCOL}_DUBBO_IP_TO_REGISTRY | DUBBO_DUBBO_IP_TO_REGISTRY=30.123.45.187<br/><br/>TRI_DUBBO_IP_TO_REGISTRY=30.123.45.187 | 指定注册到注册中心 URL 中的 ip 地址，可以为不同协议指定不同 ip |
+| {PROTOCOL}_DUBBO_PORT_TO_REGISTRY | DUBBO_DUBBO_PORT_TO_REGISTRY=20880<br/><br/>TRI_DUBBO_PORT_TO_REGISTRY=50051 | 指定注册到注册中心 URL 中的 port 端口，可以为不同协议指定不同 port |
 | DUBBO_IP_TO_BIND | DUBBO_IP_TO_BIND=30.123.45.187 | 指定 tcp 监听绑定的 ip 地址 |
 | DUBBO_PORT_TO_BIND | DUBBO_PORT_TO_BIND=20880 | 指定 tcp 监听绑定的 port 端口 |
-| DUBBO_{PROTOCOL}_IP_TO_BIND | DUBBO_DUBBO_IP_TO_BIND=30.123.45.187<br/><br/>DUBBO_TRI_IP_TO_BIND=30.123.45.187 | 指定 tcp 监听绑定的 ip 地址，可以为不同协议指定不同 ip |
-| DUBBO_{PROTOCOL}_PORT_TO_BIND | DUBBO_DUBBO_PORT_TO_BIND=20880<br/><br/>DUBBO_TRI_PORT_TO_BIND=50051 | 指定 tcp 监听绑定的 port 端口，可以为不同协议指定不同 port |
+| {PROTOCOL}_DUBBO_IP_TO_BIND | DUBBO_DUBBO_IP_TO_BIND=30.123.45.187<br/><br/>TRI_DUBBO_IP_TO_BIND=30.123.45.187 | 指定 tcp 监听绑定的 ip 地址，可以为不同协议指定不同 ip |
+| {PROTOCOL}_DUBBO_PORT_TO_BIND | DUBBO_DUBBO_PORT_TO_BIND=20880<br/><br/>TRI_DUBBO_PORT_TO_BIND=50051 | 指定 tcp 监听绑定的 port 端口，可以为不同协议指定不同 port |
 | dubbo.properties.file | dubbo.properties.file=foo.properties | 指定 properties 配置文件地址，可以是绝对路径或者classpath相对路径。默认值为 dubbo.properties |
 | dubbo.migration.file | dubbo.migration.file=dubbo-migration.yaml | 指定应用级地址发现的迁移规则的文件地址，可以是绝对路径或者classpath相对路径。默认值为 dubbo-migration.yaml |
 
