@@ -9,7 +9,7 @@ type: docs
 weight: 1
 ---
 
-本指南使用同一个 Protobuf 服务演示 Node.js 发布、HTTP/2 Triple 调用和 HTTP/1.1 ProtoJSON 访问。示例从 `dubbo3` 源码构建，以便客户端和提供者使用同一工作区中的 SDK。 [Node.js 示例源码](https://github.com/apache/dubbo-js/tree/dubbo3/example/dubbo-node-example)
+本指南使用同一个 Protobuf 服务演示 Node.js 发布、HTTP/2 Triple 调用和 HTTP/1.1 ProtoJSON 访问。示例从 `dubbo3` 分支的源码构建，以便客户端和提供者使用同一工作区中的 SDK。 [Node.js 示例源码](https://github.com/apache/dubbo-js/tree/dubbo3/example/dubbo-node-example)
 
 ## 准备工作 {#precondition}
 
@@ -61,9 +61,9 @@ import { createDubbo } from "@apachedubbo/dubbo-node";
 import { ExampleService } from "./gen/example_dubbo.js";
 
 const app = createDubbo({
-  application: { name: "example-provider" },
-  protocol: {
-    tri: { host: "127.0.0.1", port: 50051, httpJson: { port: 8080 } },
+  name: "example-provider",
+  listeners: {
+    tri: { host: "127.0.0.1", port: 50051, http1: { port: 8080 } },
   },
 });
 
@@ -72,7 +72,7 @@ app.publish(ExampleService, {
 }, {
   group: "dubbo",
   version: "1.0.0",
-  methods: { say: { timeoutMs: 1500, executes: 16 } },
+  methods: { say: { timeoutMs: 1500, concurrency: { limit: 16 } } },
 });
 
 await app.start();
@@ -88,19 +88,18 @@ pnpm --filter dubbo-node-example server
 
 ## 调用服务 {#accessService}
 
-Node.js 客户端使用 `reference()` 创建类型化代理。启动检查预算由 `checkTimeoutMs` 控制，单次 RPC 超时可在调用时传入。
+Node.js 客户端使用 `reference()` 创建类型化代理。启动检查预算由 `startup.timeoutMs` 控制，单次 RPC 超时可在调用时传入。
 
 ```ts
 import { createDubbo } from "@apachedubbo/dubbo-node";
 import { ExampleService } from "./gen/example_dubbo.js";
 
-const app = createDubbo({ application: { name: "example-consumer" } });
+const app = createDubbo({ name: "example-consumer" });
 const client = app.reference(ExampleService, {
-  url: "http://127.0.0.1:50051",
+  target: { url: "http://127.0.0.1:50051" },
   group: "dubbo",
   version: "1.0.0",
-  check: true,
-  checkTimeoutMs: 5000,
+  startup: { mode: "check", timeoutMs: 5000 },
 });
 
 try {
@@ -150,3 +149,26 @@ pnpm --filter dubbo-web-example dev --host 127.0.0.1
 ## 尝试其他编码
 
 用 `DUBBO_TRIPLE_MEDIA=1` 重新启动示例提供者，按[消息格式指南](../content-type/)分别发送分帧 JSON 和裸 Protobuf 请求。
+
+
+### 只需要直连时
+
+在样例目录执行 `pnpm direct`。创建方负责关闭 Transport，多个客户端可共享一个 Transport。
+
+```ts
+import { createClient } from "@apachedubbo/dubbo";
+import { createTripleTransport } from "@apachedubbo/dubbo-node";
+import { ExampleService } from "./gen/example_dubbo.js";
+
+const transport = createTripleTransport({ baseUrl: "http://127.0.0.1:50051" });
+const client = createClient(ExampleService, transport, {
+  serviceGroup: "dubbo",
+  serviceVersion: "1.0.0",
+});
+try {
+  const response = await client.say({ sentence: "Hello World" }, { timeoutMs: 1000 });
+  console.log(response.sentence);
+} finally {
+  await transport.close();
+}
+```

@@ -56,16 +56,16 @@ pnpm --filter dubbo-node-example generate
 Use the generated service descriptor to call the backend. The following code runs in the browser from the example's `src` directory.
 
 ```ts
-import { createPromiseClient } from "@apachedubbo/dubbo";
-import { createDubboTransport } from "@apachedubbo/dubbo-web";
+import { createClient } from "@apachedubbo/dubbo";
+import { createTripleTransport } from "@apachedubbo/dubbo-web";
 import { ExampleService } from "./util/gen/example_dubbo.js";
 
-const transport = createDubboTransport({
+const transport = createTripleTransport({
   baseUrl: new URL("/rpc", window.location.origin).href,
   readMaxBytes: 64 * 1024,
   writeMaxBytes: 64 * 1024,
 });
-const client = createPromiseClient(ExampleService, transport, {
+const client = createClient(ExampleService, transport, {
   serviceGroup: "dubbo",
   serviceVersion: "1.0.0",
 });

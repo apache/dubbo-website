@@ -10,21 +10,21 @@ weight: 2
 
 | 浏览器客户端 | 对端 | 支持的调用 |
 | --- | --- | --- |
-| `createDubboTransport()` | 兼容浏览器 HTTP 请求的 Triple 端点。默认使用 JSON，对端支持 Protobuf 时可设置 `useBinaryFormat: true`。 | 一元和服务端流式 RPC。 |
+| `createTripleTransport()` | 兼容浏览器 HTTP 请求的 Triple 端点。默认使用 JSON，对端支持 Protobuf 时可设置 `useBinaryFormat: true`。 | 一元和服务端流式 RPC。 |
 | `createGrpcWebTransport()` | gRPC-Web 监听地址或网关。默认使用二进制 Protobuf。 | 一元和服务端流式 RPC。 |
 
 两种传输都使用 Fetch。快速开始的 Triple 一元请求可以发给 HTTP JSON 端点，服务端流式调用需要对端返回兼容的分帧响应。对生成的流式方法，可用 `for await (const message of client.watch(request, options))` 迭代结果，其中 `watch` 换成实际方法名。浏览器传输对客户端流式和双向流式 RPC 返回 `Unimplemented`。gRPC-Web 客户端使用二进制帧，尚未实现 `grpc-web-text`。
 
 调用原生 HTTP/2 gRPC、Triple 或 Java 接口的 Hessian2 服务，需要相应的后端端点或网关。浏览器使用可访问的 URL，Node.js 网关可用 [Node.js SDK](../../nodejs-sdk/) 发现提供者或调用 Java 接口。Web SDK 的类型化客户端使用生成的 Protobuf 描述符。也可用 Fetch 直接访问公开的 ProtoJSON HTTP 端点，按该端点的 URL 和 JSON 契约发送请求。
 
-[快速开始](../quick-start/)中的 Node.js 提供者支持两种浏览器传输。两种传输都通过 `createPromiseClient()` 的 `serviceGroup` 和 `serviceVersion` 设置 Dubbo 路由头。客户端配置优先于对应的单次调用请求头。
+[快速开始](../quick-start/)中的 Node.js 提供者支持两种浏览器传输。两种传输都通过 `createClient()` 的 `serviceGroup` 和 `serviceVersion` 设置 Dubbo 路由头。客户端配置优先于对应的单次调用请求头。
 
 ```ts
-import { createPromiseClient } from "@apachedubbo/dubbo";
+import { createClient } from "@apachedubbo/dubbo";
 import { createGrpcWebTransport } from "@apachedubbo/dubbo-web";
 import { ExampleService } from "./util/gen/example_dubbo.js";
 
-const client = createPromiseClient(ExampleService, createGrpcWebTransport({
+const client = createClient(ExampleService, createGrpcWebTransport({
   baseUrl: new URL("/rpc", window.location.origin).href,
 }), {
   serviceGroup: "dubbo",
@@ -38,18 +38,18 @@ console.log(reply.sentence);
 
 ## 按调用选择消息格式 {#content-type}
 
-以下示例使用 [dubbo3 分支](https://github.com/apache/dubbo-js/tree/dubbo3/packages/dubbo-web)的 Web SDK。沿用快速开始的前端代理，提供者需同时开放两种格式。打开浏览器 Network 面板可看到第一个 POST 使用裸 Protobuf，第二个恢复为 JSON。
+以下示例使用 [Dubbo JS](https://github.com/apache/dubbo-js/tree/dubbo3/packages/dubbo-web) 的 Web SDK。沿用快速开始的前端代理，提供者需同时开放两种格式。打开浏览器 Network 面板可看到第一个 POST 使用裸 Protobuf，第二个恢复为 JSON。
 
 ```ts
-import { createPromiseClient } from "@apachedubbo/dubbo";
-import { createDubboTransport } from "@apachedubbo/dubbo-web";
+import { createClient } from "@apachedubbo/dubbo";
+import { createTripleTransport } from "@apachedubbo/dubbo-web";
 import { ExampleService } from "./util/gen/example_dubbo.js";
 
-const transport = createDubboTransport({
+const transport = createTripleTransport({
   baseUrl: new URL("/rpc", window.location.origin).href,
   contentType: "application/json",
 });
-const client = createPromiseClient(ExampleService, transport, {
+const client = createClient(ExampleService, transport, {
   serviceGroup: "dubbo", serviceVersion: "1.0.0",
 });
 const binary = await client.say({ sentence: "Ada" }, { contentType: "application/proto" });
@@ -57,9 +57,9 @@ const json = await client.say({ sentence: "Bob" });
 console.log(binary.sentence, json.sentence);
 ```
 
-- `createDubboTransport` 支持显式指定一元 `application/json` 和 `application/proto`。需要自动处理流式分帧时省略 `contentType`。不要传入与格式冲突的 `useBinaryFormat`。
+- `createTripleTransport` 支持显式指定一元 `application/json` 和 `application/proto`。需要自动处理流式分帧时省略 `contentType`。不要传入与格式冲突的 `useBinaryFormat`。
 - `createGrpcWebTransport` 使用 `application/grpc-web+proto` 或 `application/grpc-web+json`。即使消息体是 JSON，也使用 gRPC-Web 分帧。单次覆盖必须属于当前传输。冲突配置会在 Fetch 前失败，成功响应的媒体类型也会被检查。
-- 对一元 IDL 自定义编码，在 `createDubboTransport` 内传入 `codecs: [codec], contentType: codec.contentType`，省略 `useBinaryFormat`。浏览器版 `TripleCodec.serialize` 返回 `Uint8Array`，`parse` 还原指定消息类型。即使设置了 `useHttpGet` 也使用 POST。后端必须开放相同的 `application/vnd.triple.<name>`。见[提供者配置](../../nodejs-sdk/content-type/)。
+- 对一元 IDL 自定义编码，在 `createTripleTransport` 内传入 `codecs: [codec], contentType: codec.contentType`，省略 `useBinaryFormat`。浏览器版 `TripleCodec.serialize` 返回 `Uint8Array`，`parse` 还原指定消息类型。即使设置了 `useHttpGet` 也使用 POST。后端必须开放相同的 `application/vnd.triple.<name>`。见[提供者配置](../../nodejs-sdk/content-type/)。
 
 ## 使用同源反向代理部署
 

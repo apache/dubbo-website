@@ -56,16 +56,16 @@ pnpm --filter dubbo-node-example generate
 使用生成的描述符调用后端。下面的代码可以放在示例的 `src` 目录，由浏览器运行。
 
 ```ts
-import { createPromiseClient } from "@apachedubbo/dubbo";
-import { createDubboTransport } from "@apachedubbo/dubbo-web";
+import { createClient } from "@apachedubbo/dubbo";
+import { createTripleTransport } from "@apachedubbo/dubbo-web";
 import { ExampleService } from "./util/gen/example_dubbo.js";
 
-const transport = createDubboTransport({
+const transport = createTripleTransport({
   baseUrl: new URL("/rpc", window.location.origin).href,
   readMaxBytes: 64 * 1024,
   writeMaxBytes: 64 * 1024,
 });
-const client = createPromiseClient(ExampleService, transport, {
+const client = createClient(ExampleService, transport, {
   serviceGroup: "dubbo",
   serviceVersion: "1.0.0",
 });
