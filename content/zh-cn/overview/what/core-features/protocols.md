@@ -83,6 +83,7 @@ gRPC 是谷歌开源的基于 HTTP/2 的通信协议，如同我们在 [产品�
 
 * [Java](../../mannual/java-sdk/reference-manual/protocol/)
 * [Golang](../../mannual/golang-sdk/sourcecode/protocol/)
+* [Python](../../mannual/python-sdk/tutorial/service-definition/#protocol)
 * [Rust](../../mannual/rust-sdk/)
 
 ## 自定义扩展

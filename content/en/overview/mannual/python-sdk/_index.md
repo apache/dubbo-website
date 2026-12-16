@@ -1,16 +1,38 @@
 ---
 aliases:
     - /en/docs3-v2/python-sdk/
-description: Python SDK Manual
+description: "The manual of Dubbo for Python, from the first service to production."
 linkTitle: Python SDK
 title: Python SDK
 type: docs
-weight: 5
+weight: 3
+cascade:
+    body_class: whole-words
+content:
+    - Introduction:
+        - description: What Dubbo for Python is, what it supports, and how to install it
+          name: '[Introduction](introduction/)'
+    - Quick Start:
+        - description: Write a provider and a consumer in a few minutes
+          name: '[Quick Start](quick-start/)'
+    - Tutorial:
+        - description: Learn each feature step by step
+          name: '[Tutorial](tutorial/)'
+    - Interoperability:
+        - description: Call Java, Go and gRPC services, and let them call you
+          name: '[Interoperability](interoperability/)'
+    - Integrations:
+        - description: Call services from web applications and AI agents
+          name: '[Integrations](integrations/)'
+    - Configuration Reference:
+        - description: Look up a setting and its default
+          name: '[Configuration Reference](configuration-reference/)'
+    - Architecture:
+        - description: The ideas that the framework is built on
+          name: '[Architecture](architecture/)'
+hide_feedback: true
+hide_summary: true
+no_list: true
 ---
 
-The Python SDK uses `asyncio`. Start with a typed Python contract for an existing Java interface, or generate both sides of a new cross-language service from one `.proto` file.
-
-1. [Run your first call](quick-start/) and learn how `export`, `refer` and application startup fit together.
-2. [Select a Triple representation](custom-serialization/) or [generate a Protobuf contract and stream messages](streaming/).
-3. [Discover providers](service-discovery/) and [configure timeouts, routing, fault tolerance and monitoring](configuration/).
-4. [Integrate Java, HTTP and gRPC clients](interop/).
+{{% docs/content_box %}}

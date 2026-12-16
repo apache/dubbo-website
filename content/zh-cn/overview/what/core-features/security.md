@@ -101,6 +101,7 @@ Dubbo 定义了一套认证 API，对于常规使用的场景，开发者可以�
 每种语言实现的认证 API 定义略有差异，具体定义请参考各 SDK 文档：
 * [Java](/)
 * [Go](/)
+* [Python](../../mannual/python-sdk/tutorial/security/)
 * [Rust](/)
 * [Node.js](/)
 

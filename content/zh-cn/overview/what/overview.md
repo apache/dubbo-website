@@ -43,6 +43,7 @@ Dubbo 作为服务开发框架包含的具体内容如下：
 想了解如何使用 Dubbo 微服务框架进行业务编码？从以下 SDK 开始微服务项目开发之旅吧：
 * [Java](/zh-cn/overview/quickstart/java/)
 * [Golang](/zh-cn/overview/quickstart/go/)
+* [Python](/zh-cn/overview/quickstart/python/)
 * [Rust](/zh-cn/overview/quickstart/rust/)
 * [Node](https://github.com/apache/dubbo-js)
 

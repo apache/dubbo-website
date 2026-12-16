@@ -65,6 +65,7 @@ Dubbo service discovery extends support for multiple registry components such as
 
 * [Java](../../mannual/java-sdk/reference-manual/registry)
 * [Golang](../../mannual/golang-sdk/sourcecode/registry/)
+* [Python](../../mannual/python-sdk/tutorial/service-discovery/)
 * [Rust](../../mannual/rust-sdk/)
 
 Dubbo also supports scenarios where multiple registries are configured within an application, such as dual registration and dual subscription. This is very useful for scenarios like intercommunication of different cluster addresses and cluster migration. We will add examples of `Best Practices` for this part in future documentation.

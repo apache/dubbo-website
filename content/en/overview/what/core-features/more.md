@@ -14,6 +14,7 @@ As a microservices framework closely related to application development and aime
 There may be slight differences in feature implementation and configuration methods across different language SDKs. For specific feature lists and usage, please refer to the following documents:
 * [Java](../../mannual/java-sdk/reference-manual/)
 * [Golang](../../mannual/golang-sdk/tutorial/)
+* [Python](../../mannual/python-sdk/tutorial/)
 
 ## Controlling Service Invocation Behavior
 * Service Versioning

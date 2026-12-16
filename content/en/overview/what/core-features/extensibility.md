@@ -121,3 +121,4 @@ This document lists some commonly used extension points in Dubbo, but there are 
 
 * [Java Extension Point Manual](../../mannual/java-sdk/reference-manual/spi/description/)
 * [Go Extension Point Manual](../../mannual/golang-sdk/sourcecode/aop_and_extension/)
+* [Python Extension Point Manual](../../mannual/python-sdk/tutorial/extensibility/)

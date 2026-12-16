@@ -69,7 +69,7 @@ The Apache Dubbo Node.js and Javascript implementation.
 </div>
   {{< /card >}}
   {{< card header="apache/dubbo-python" >}}
-The Apache Dubbo Python2 implementation.
+The Apache Dubbo Python implementation.
 <div style="width:130px;float:left;" class="mr-5">
   <a class="github-button" href="https://github.com/apache/dubbo-python" data-icon="octicon-star" data-size="large" data-show-count="true" aria-label="Star apache/dubbo-python on GitHub">Star</a>
   <a class="github-button" href="https://github.com/apache/dubbo-python/fork" data-icon="octicon-repo-forked" data-size="large" data-show-count="true" aria-label="Fork apache/dubbo-python on GitHub">Fork</a>

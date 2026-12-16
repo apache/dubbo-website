@@ -1,14 +1,15 @@
 ---
 aliases:
     - /en/docs3-v2/python-sdk/custom-serialization/
+    - /en/overview/mannual/python-sdk/custom-serialization/
 description: Select a Content-Type per service, method or call and register a custom IDL codec
-linkTitle: Triple codecs
+linkTitle: Triple Content-Type
 title: Choose a Triple representation and implement a codec
 type: docs
-weight: 2
+weight: 12
 ---
 
-Install the [main branch](../quick-start/). Save this as `orders.py`. Two applications share the process and communicate over a loopback port assigned by the OS. The first request uses a Hessian2 Wrapper. Only the second uses plain HTTP JSON. Run `python orders.py` and expect `order 42` followed by `order 43`.
+Follow the [quick start](../../quick-start/) with a Dubbo Python version that supports Content-Type. Save this as `orders.py`. Two applications share the process and communicate over a loopback port assigned by the OS. The first request uses a Hessian2 Wrapper. Only the second uses plain HTTP JSON. Run `python orders.py` and expect `order 42` followed by `order 43`.
 
 ```python
 import asyncio
@@ -29,12 +30,14 @@ async def main():
         protocols={"tri": ProtocolConfig(host="127.0.0.1", port=0)},
     )
     server.export(Orders(), config=ServiceConfig(
+        serialization="hessian2",
         content_types=("application/grpc+proto", "application/triple+wrapper", "application/json"),
     ))
     async with server:
         address = next(u for u in server.exported_urls if u.protocol == "tri")
         client = dubbo.Dubbo(application=ApplicationConfig(name="checkout"))
         orders = client.refer(Orders, url=str(address), config=ReferenceConfig(
+            serialization="hessian2",
             content_type="application/triple+wrapper",
             methods={"getOrder": MethodConfig(timeout=0.25, retries=0)},
         ))
@@ -63,13 +66,13 @@ For Java JSON, send `[]` for zero arguments, the value itself for one, or an ord
 ## Restrict formats and roll out changes
 
 - The provider intersects `content_types` on `TripleConfig` (under `ProtocolConfig.triple`), `ProviderConfig`, `ServiceConfig` and `MethodConfig` with the contract. An empty intersection fails export. Explicit plain HTTP formats enable default mappings. Disabling REST or its default mapping removes those formats.
-- Consumers select `content_type` in descending priority from `dubbo.outgoing`, method, reference, consumer and Triple defaults. Key methods by wire name, here `getOrder`. The raw parameters are `tri.content-types` (comma-separated) and `tri.content-type`. Escape `+` as `%2B` in URL queries.
+- Consumers select `content_type` in descending priority from `dubbo.outgoing`, method, reference and consumer defaults. Key methods by wire name, here `getOrder`. The raw parameters are `tri.content-types` (comma-separated) and `tri.content-type`. Escape `+` as `%2B` in URL queries.
 - HTTP/2 is the default. For a JSON endpoint limited to HTTP/1.1 use `ReferenceConfig(http_version="1.1", content_type="application/json")`. Framed calls need a multiplexed transport.
 - Publish old and new formats together before switching callers. Discovery checks service, method and transport capabilities before balancing. Older instances without declarations can still serve default binary calls. Explicit Wrappers also require a Hessian2 declaration. No eligible instance results in a local `FAILED_PRECONDITION`. Direct URLs may lack metadata, so verify the peer first. There is no automatic resend in another format.
 
 ## Implement an IDL codec
 
-Register this class on both peers before startup. Base64 makes the conversion of one Protobuf message easy to inspect. Use a unary method on a [generated IDL service](../streaming/). The Java interface above cannot use this extension.
+Register this class on both peers before startup. Base64 makes the conversion of one Protobuf message easy to inspect. Use a unary method on a [generated IDL service](../service-definition/#protobuf). The Java interface above cannot use this extension.
 
 ```python
 import base64
@@ -91,4 +94,4 @@ class Base64Codec:
 extensions.register(TripleCodec, "base64", Base64Codec)
 ```
 
-Pass `ServiceConfig(content_types=("application/grpc+proto", Base64Codec.content_type))` on the provider and `ReferenceConfig(content_type=Base64Codec.content_type)` on the consumer. Packaged plugins use the `apache_dubbo.triple_codec` entry point group. The suffix must match `[a-z][a-z0-9-]{0,47}`. Allocate a new suffix for incompatible revisions. See the [cross-language example](https://github.com/apache/dubbo-python/blob/main/tests/interop/content_type.py) and [Java SPI](../../java-sdk/tasks/protocols/triple/content-type/).
+Pass `ServiceConfig(content_types=("application/grpc+proto", Base64Codec.content_type))` on the provider and `ReferenceConfig(content_type=Base64Codec.content_type)` on the consumer. Packaged plugins use the `apache_dubbo.triple_codec` entry point group. The suffix must match `[a-z][a-z0-9-]{0,47}`. Allocate a new suffix for incompatible revisions. See [Java SPI](../../../java-sdk/tasks/protocols/triple/content-type/).

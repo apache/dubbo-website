@@ -2,92 +2,198 @@
 aliases:
     - /en/docs3-v2/python-sdk/quick-start/
     - /en/overview/quickstart/python/
-description: Make a local RPC with asyncio and the Dubbo protocol
-linkTitle: Quick start
-title: Publish and call a service in Python
+description: Write a provider and a consumer in Python, then connect them through a registry.
+linkTitle: Quick Start
+title: Quick Start
 type: docs
-weight: 1
+weight: 2
 ---
 
-Run two Python processes on one machine. They call `example.Greeter` directly over the Dubbo protocol with the built-in Hessian 2 serializer. No registry is required.
+You write a small service and call it from another program. There are three parts, which have the same names in every Dubbo language:
 
-## Install the SDK
+- The **service definition** states which methods a service has. Both sides share it, as they share an interface in Java or a `.proto` file in gRPC.
+- The **provider** implements the service and serves it.
+- The **consumer** calls it.
 
-This manual describes the beta API on [dubbo-python main](https://github.com/apache/dubbo-python/tree/main). Use Python 3.11 or later. Install from source as shown to get the configuration and Triple features used here. If installing `apache-dubbo` from PyPI, check which APIs your release includes.
+At first the consumer knows the address of the provider. Then you add a registry, so that it finds the provider by itself.
 
-```sh
-git clone --branch main https://github.com/apache/dubbo-python.git
-cd dubbo-python
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install .
+You need Python 3.11 or later, and Docker for the part with the registry.
+
+## Install Dubbo {#install}
+
+```shell
+pip install "apache-dubbo[protoc]"
 ```
 
-## Define a contract
+The `protoc` extra adds the tool that generates code from a `.proto` file.
 
-Save the three files in the same directory. Both processes import `greeter.py`. The fully qualified name identifies the remote interface and the type hints describe the arguments and result.
+## Define the service {#define}
 
-```python
-import typing
-import dubbo
+Create `greeter.proto`. It says that the service `Greeter` has one method, `SayHello`, which takes a name and returns a message:
 
-@dubbo.service("example.Greeter")
-class Greeter(typing.Protocol):
-    async def greet(self, name: str) -> str: ...
+```protobuf
+syntax = "proto3";
+
+// Other applications find the service by the name org.apache.dubbo.samples.Greeter
+package org.apache.dubbo.samples;
+
+service Greeter {
+  rpc SayHello (HelloRequest) returns (HelloReply);
+}
+
+message HelloRequest {
+  string name = 1;
+}
+
+message HelloReply {
+  string message = 1;
+}
 ```
 
-## Start the provider
+Generate the Python code from it:
 
-Register the implementation in `server.py`. Entering `async with` starts the application. Press Ctrl+C to leave the context and release the listener and other resources.
+```shell
+python -m grpc_tools.protoc -I. --python_out=. --pyi_out=. --python-dubbo_out=. greeter.proto
+```
+
+You get the messages in `greeter_pb2.py`, with their types for your editor in `greeter_pb2.pyi`, and the service in `greeter_dubbo.py`. The service consists of two classes: `GreeterServicer`, which the provider implements, and `Greeter`, which the consumer calls.
+
+## Write the provider {#provider}
+
+Create `server.py` in the same directory. It implements the method, which is called `say_hello` in Python, and hands the implementation to a Dubbo application, which serves it:
 
 ```python
 import asyncio
+
 from dubbo import Dubbo
-from dubbo.config import ApplicationConfig, ProtocolConfig
-from greeter import Greeter
+from dubbo.config import ApplicationConfig
 
-class Hello(Greeter):
-    async def greet(self, name: str) -> str:
-        return f"Hello, {name}!"
+from greeter_dubbo import GreeterServicer
+from greeter_pb2 import HelloReply, HelloRequest
 
-async def main():
-    app = Dubbo(
-        application=ApplicationConfig(name="greeter-provider"),
-        protocols={"dubbo": ProtocolConfig(host="127.0.0.1", port=20880)},
-    )
-    app.export(Hello())
+
+# The implementation of the service
+class GreeterImpl(GreeterServicer):
+    async def say_hello(self, request: HelloRequest) -> HelloReply:
+        return HelloReply(message=f"Hello, {request.name}!")
+
+
+async def main() -> None:
+    # Create the application and name it. It serves port 50051 by default.
+    app = Dubbo(application=ApplicationConfig(name="greeter-server"))
+    # Choose the implementation to serve
+    app.export(GreeterImpl())
+
+    # Entering the block starts the application, and leaving it stops it
     async with app:
+        print("Serving on port 50051; press Ctrl+C to stop")
+        # Wait here until Ctrl+C
         await app.serve_forever()
 
-asyncio.run(main())
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
-Run `python server.py` and leave it running. This listener binds only to loopback.
+## Write the consumer {#consumer}
 
-## Call the service
-
-Save the following as `client.py`. In another terminal, activate the same virtual environment in the same directory and run `python client.py`.
+Create `client.py`. The consumer is a Dubbo application too. It exports nothing, and refers to the service instead:
 
 ```python
 import asyncio
+
 from dubbo import Dubbo
-from greeter import Greeter
 
-async def main():
+from greeter_dubbo import Greeter
+from greeter_pb2 import HelloRequest
+
+
+async def main() -> None:
     app = Dubbo()
-    greeter = app.refer(Greeter, url="dubbo://127.0.0.1:20880")
-    async with app:
-        print(await greeter.greet("Ada"))
+    # An object with the methods of Greeter, which calls the provider at this address
+    greeter = app.refer(Greeter, url="tri://127.0.0.1:50051")
 
-asyncio.run(main())
+    async with app:
+        # Looks like a local call, and runs in the provider
+        reply = await greeter.say_hello(HelloRequest(name="Dubbo"))
+        print(reply.message)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
-Expect `Hello, Ada!`. If the connection is refused, check the server process and port 20880. If the service cannot be found, compare the fully qualified interface name, protocol, group and version.
+## Run it {#run}
 
-## Migrate earlier examples
+Start the provider, and leave it running:
 
-- Declare a typed contract, register an instance with `app.export(implementation)` and get a proxy with `app.refer(Contract)`. Declare both before startup and `await` calls inside the application context. In a web framework, manage one instance in the existing event loop during startup and shutdown.
-- Regenerate older stubs from the original IDL using the [new Protobuf plugin](../streaming/). A `tri://` URL also requires a Triple listener on the provider.
-- Replace the direct URL with [registry discovery](../service-discovery/) or [select different Triple representations](../custom-serialization/) on the same port.
+```console
+$ python server.py
+Serving on port 50051; press Ctrl+C to stop
+```
 
-[Complete two-process example](https://github.com/apache/dubbo-python/tree/main/samples/basics/01_hello_world)
+In another terminal, run the consumer:
+
+```console
+$ python client.py
+Hello, Dubbo!
+```
+
+The consumer sent the name `Dubbo` over the network, the provider ran `say_hello`, and the result came back. The call used Triple, the protocol that Dubbo recommends. It runs over HTTP/2 and is compatible with gRPC.
+
+## Use a registry {#registry}
+
+An address in the code is fine for a first try. In production, providers run on many machines and come and go with each deployment. A registry keeps track of them: each provider registers its address when it starts, and consumers look up the addresses by the name of the service. The calls themselves go directly from consumer to provider, not through the registry:
+
+![The provider registers its address, the consumer gets it from the registry, and then calls the provider directly.](/imgs/python/en/registry.svg)
+
+1. Stop the provider with Ctrl+C, and install support for ZooKeeper:
+
+   ```shell
+   pip install "apache-dubbo[zookeeper]"
+   ```
+
+   Start a ZooKeeper server in another terminal, and leave it running:
+
+   ```shell
+   docker run --rm -p 127.0.0.1:2181:2181 zookeeper:3.9.5
+   ```
+
+2. In `server.py`, replace the import from `dubbo.config` and the `app = Dubbo(...)` statement:
+
+   ```python
+   from dubbo.config import ApplicationConfig, RegistryConfig
+
+   app = Dubbo(
+       application=ApplicationConfig(name="greeter-server"),
+       # New: on start, register the services of this application here
+       registries={"default": RegistryConfig(address="zookeeper://127.0.0.1:2181")},
+   )
+   ```
+
+3. In `client.py`, add the import, and replace the `app` and `greeter` statements:
+
+   ```python
+   from dubbo.config import ApplicationConfig, RegistryConfig
+
+   app = Dubbo(
+       # New: an application that uses a registry needs a name
+       application=ApplicationConfig(name="greeter-client"),
+       # New: the same registry as the provider
+       registries={"default": RegistryConfig(address="zookeeper://127.0.0.1:2181")},
+   )
+   # Changed: no url, so the address comes from the registry
+   greeter = app.refer(Greeter)
+   ```
+
+Run `server.py` and `client.py` again as before. The greeting is the same, but now the consumer found the provider through ZooKeeper. If you start more providers on other ports, its calls are spread across them.
+
+When you stop the provider on Linux or macOS, it now takes about 3 seconds longer. It leaves the registry first, and keeps serving for a moment so that consumers have time to move to other providers.
+
+## Next steps {#next}
+
+From here, continue with:
+
+1. [Service definition](../tutorial/service-definition/): more methods and types, definitions in plain Python, and tests.
+2. [Tutorial](../tutorial/): streaming, errors and timeouts, configuration, and the other topics one by one.
+3. [Interoperability](../interoperability/) and [Integrations](../integrations/): connect to Java, Go and gRPC, or call services from a web application or an agent.
