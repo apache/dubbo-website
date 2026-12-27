@@ -130,6 +130,6 @@ tracingConfig.setPropagation(new PropagationConfig("W3C"));
 // 设置trace上报
 ExporterConfig exporterConfig = new ExporterConfig();
 // 设置将trace上报到Zipkin
-exporterConfig.setZipkin(new ExporterConfig.OtlpConfig("http://localhost:4317", Duration.ofSeconds(10), "none"));
-tracingConfig.setExporter(exporterConfig);
+exporterConfig.setOtlpConfig(new ExporterConfig.OtlpConfig("http://localhost:4317", Duration.ofSeconds(10), "none"));
+tracingConfig.setTracingExporter(exporterConfig);
 ```
